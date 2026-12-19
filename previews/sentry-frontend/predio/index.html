@@ -85,4 +85,4 @@ $('diagram').onclick=e=>{
 };
 $('pins-clear').onclick=()=>{$('marks').replaceChildren();$('pin-status').textContent='Marcas borradas.'};
 $('solar-form').addEventListener('submit',e=>{e.preventDefault();const groups=[['Prioridad','solar-goal'],['Acceso de referencia','solar-entry'],['Living de mañana','living-am'],['Living de tarde','living-pm'],['Piezas de mañana','bed-am'],['Piezas de tarde','bed-pm'],['Piscina de mañana','pool-am'],['Piscina de tarde','pool-pm']];$('solar-targets').replaceChildren(...groups.map(([label,id])=>Object.assign(document.createElement('li'),{textContent:label+': '+$(id).value})));$('solar-summary').hidden=false;});
-</script></html>
+if(location.hash==='#sol') document.querySelector('#sol details').open=true;</script></html>

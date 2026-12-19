@@ -73,3 +73,6 @@ question.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isCo
 updateWeek();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateWeek()});
 setInterval(updateWeek,60000);
+
+const requestedGuide = new URLSearchParams(location.search).get('guia');
+if(requestedGuide && Object.hasOwn(guides,'guia-'+requestedGuide)) openGuide('guia-'+requestedGuide);
