@@ -4,7 +4,9 @@ or field measurement is claimed. Start with one authorized open slab zone
 or corridor and one installation discipline.
 
 1. **Identify the work.** Open the zone from QR; resolve the approved
-   drawing revision and coordinate frame on the server. For the first scene,
+   drawing revision and coordinate frame on the server. The same QR can reopen
+   that zone after covering, with approved routes and dated last-visible evidence
+   separately labeled. It is not a live view through concrete. For the first scene,
    select an opening/sleeve, a visible pipe and a conduit from the plan.
 2. **Capture while it is visible.** Keep a continuous, authorized set of
    overlapping phone views of the route, openings and fixed references.
