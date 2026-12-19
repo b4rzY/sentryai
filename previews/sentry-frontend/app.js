@@ -76,3 +76,15 @@ setInterval(updateWeek,60000);
 
 const requestedGuide = new URLSearchParams(location.search).get('guia');
 if(requestedGuide && Object.hasOwn(guides,'guia-'+requestedGuide)) openGuide('guia-'+requestedGuide);
+const ambientControl=$('ambient-toggle');
+if(ambientControl){
+  let ambient=true;
+  try{ambient=localStorage.getItem('sentry.ambient')!=='off'}catch{}
+  function setAmbient(show){
+    ambient=show;document.documentElement.classList.toggle('ambient-static',!show);
+    ambientControl.setAttribute('aria-pressed',String(show));
+    ambientControl.setAttribute('aria-label',show?'Desactivar fondo animado':'Activar fondo animado');
+  }
+  setAmbient(ambient);
+  ambientControl.onclick=()=>{setAmbient(!ambient);try{localStorage.setItem('sentry.ambient',ambient?'on':'off')}catch{}};
+}
