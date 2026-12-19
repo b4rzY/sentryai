@@ -3,3 +3,5 @@
 .soon{margin-left:auto;font-size:9px;color:#a1b5ad;border:1px solid #39443f;border-radius:5px;padding:2px 4px}@media(max-width:780px){.sidebar{overflow:auto}.sidebar .sidebar-foot{margin-top:15px}}
 
 .sidebar .tool-link{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:13px}.sidebar .tool-link:hover{background:#191b1c;color:var(--ink)}@media(max-width:780px){.sidebar .tool-link{min-height:44px}}
+
+.chips a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:3px 10px;background:#181a1b;border:1px solid #303334;border-radius:8px;color:#d3d7d4;font-size:12px;text-decoration:none}.chips a:hover{border-color:#7e9b91;color:white}@media(max-width:780px){.chips{grid-template-columns:1fr 1fr}.chips a:last-child{grid-column:1/-1}}
