@@ -71,7 +71,7 @@ def main():
             server.db=str(path)
             server.origin=ORIGIN
             server.actor='luz'
-            server.allowed_actions={'read','open','ack'}
+            server.allowed_actions={'read','open','ack','ask'}
             server.grant=MockGrant(actor='luz')
             server.seen=[]
             thread=Thread(target=server.serve_forever,daemon=True)

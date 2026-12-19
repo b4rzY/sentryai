@@ -5,6 +5,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shellapi.h>
 #include <winhttp.h>
 
 struct Handle {
@@ -48,7 +49,7 @@ int main(int argc,char** argv){
         if(count>=sizeof body-1 || std::memchr(body,0,count) || std::ferror(stdin))return 3;
     }
 #ifdef _WIN32
-    else if(std::strcmp(argv[1],"--local-test")==0){
+    else if(std::strcmp(argv[1],"--local-test")==0 || std::strcmp(argv[1],"--panel")==0){
         if(!receive(body,sizeof body)){std::puts("Sin acceso o servicio no disponible");return 4;}
     }
 #endif
@@ -80,5 +81,8 @@ int main(int argc,char** argv){
     else std::printf("Pausa: requiere revision | %.*s | %s\n",int(alert.size()),alert.data(),
                      state=="ACK"?"Acuse registrado":"Pendiente");
     std::puts("Sin captura vinculada. Sin autorizacion de trabajos.");
+#ifdef _WIN32
+    if(std::strcmp(argv[1],"--panel")==0 && reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr,L"open",L"http://127.0.0.1:8197/",nullptr,nullptr,SW_SHOWNORMAL))<=32)return 5;
+#endif
     return 0;
 }
