@@ -13,3 +13,6 @@ MVP adjunto: prototipo HTML offline que compara tres valores transcritos, con mu
 
 ## Capas superpuestas
 El esquema interactivo incluye color, opacidad, encendido y marcas por clic. Son figuras ficticias, no mapas reales. Para datos reales, separar tramos de congestión por hora/fuente, pisos confirmados frente a estimados y estadísticas socioeconómicas solo a escala agregada publicable (sin inferir ingresos por domicilio). Guardar fuente, fecha, escala, permisos, licencia y clase de certeza por capa. El color nunca indica por sí solo cumplimiento o un deslinde aprobado.
+
+## Sol y sombra: objetivos por espacio, no orientación única
+El formulario toma las preferencias de la familia y muestra los objetivos que debe usar la comparación. Para Astra 6.3: alternativas en la misma geometría y envolvente CIP verificada; coordenadas, norte verdadero, cotas, ventanas, alturas de vecinos/árboles, temporada y horario. Simular horas de sol directo y fracción de sombra por espacio y ventana horaria. Separar radiación/ganancia térmica (vidrios, clima y ventilación), privacidad, deslumbramiento y objetivos de piscina/terraza. Mostrar criterios satisfechos y sacrificados antes de recomendar A o B. No elegir un layout sin datos suficientes. El formulario actual no calcula ni guarda resultados de sombreado.
