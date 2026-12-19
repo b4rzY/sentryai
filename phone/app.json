@@ -3,7 +3,7 @@
     "name": "SENTRY Obra",
     "slug": "sentry-obra-preview",
     "version": "1.0.0",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "platforms": ["ios", "android", "web"],
     "web": {"bundler": "metro"}
   }

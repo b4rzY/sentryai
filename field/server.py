@@ -20,6 +20,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):
+        if urlsplit(self.path).path=="/theme.js":
+            return self.respond(Path(__file__).with_name("theme.js").read_bytes(),"text/javascript")
         if urlsplit(self.path).path=='/cambios' and MEMBERS[self.server.actor][2]=='manager':
             return self.respond(Path(__file__).with_name('changes.html').read_bytes(),'text/html')
         if urlsplit(self.path).path=='/wall.js':
