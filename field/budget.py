@@ -4,6 +4,7 @@ from datetime import date
 import json
 import re
 from field import MEMBERS, require
+import core_link
 
 RISKS = ['Retrabajo y recuperación', 'Interferencias', 'Impacto en plazo',
          'Compras con espera y fecha de entrega']
@@ -81,6 +82,11 @@ def compare(data,lots):
         line=dict(material=mat,unidad=unit,físico=physical,reservas=reserved,
                   disponible_apto=available,reutilizable_incluido=reusable)
         materials.append(line)
+        if not any(lot['material']==mat for lot in lots):
+            unknown=cash_unknown=True
+            line.update(estado='Sin inventario verificado',demanda=None,faltante=None,proyectado=None,
+                        físico=None,reservas=None,disponible_apto=None,reutilizable_incluido=None)
+            continue
         if mat in missing:
             line.update(estado='Metrado pendiente',demanda=None,faltante=None,proyectado=None)
             continue
@@ -144,16 +150,17 @@ def handle(db,actor,action,body):
     require(actor in MEMBERS)
     tenant,site,role,_=MEMBERS[actor]
     require(role=='manager')
+    core_link.configure(db)
     with db:
         db.execute('BEGIN IMMEDIATE')
         scope=(tenant,site)
+        state=core_link.current_state(db,actor,scope)
         if action=='requests':
             rows=db.execute('SELECT request,actor,recorded,snapshot FROM proposals WHERE tenant=? AND site=? ORDER BY rowid DESC LIMIT 20',scope)
             return [dict(id=r,autor=a,utc=t,solicitud=json.loads(s)) for r,a,t,s in rows]
         require(action in ('estimate','save'))
         data=body.get('input')
         require(isinstance(data,dict),'Solicitud inválida')
-        state=json.loads(db.execute('SELECT state FROM sites WHERE tenant=? AND site=?',scope).fetchone()[0])
         rev=code(data.get('propuesta'))
         plan=state['plans'].get(rev)
         require(data.get('vigente')==state['current'] and plan and plan['id']=='EL-01'

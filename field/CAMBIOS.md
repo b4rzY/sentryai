@@ -84,3 +84,10 @@ Se verificaron 14 pruebas y los tres recorridos con Chromium 143 emulado.
 Los casos incluyen aislamiento, cambios de vigencia, reservas, material dañado
 o tardío, falta de precios, datos incompletos y no duplicación de costos.
 Pendientes acceso autenticado, ensayo en iPhone físico y datos autorizados.
+
+En la integración del PR 1 compilar primero el CLI y definir SENTRY_BIN como
+en docs/FIELD-INTEGRATION.md. El servidor comprueba el rol del núcleo y lee
+la revisión en la misma transacción que el guardado. Un material sin ninguna
+fila de bodega tiene saldo desconocido. La interfaz revisa las propuestas
+cada dos segundos e invalida el cálculo al cambiar la vigencia. Las solicitudes
+guardadas conservan el contexto anterior para auditoría.

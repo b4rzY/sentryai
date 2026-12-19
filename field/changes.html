@@ -105,6 +105,8 @@ function render(root,r){
  for(const m of r.bodega){
    const card=add(root,'section','')
    add(card,'strong','Bodega · '+m.material+' ('+m.unidad+')')
+   if(m.estado)add(card,'p',m.estado)
+   if(m.físico==null)continue
    add(card,'p','Físico '+m.físico+' · Reservas '+m.reservas+' · Disponible apto '+m.disponible_apto+
      ' · Incluye reutilizable '+m.reutilizable_incluido)
    add(card,'p','Necesidad adicional '+fmt(m.demanda)+' · Consumo '+fmt(m.consumo)+' · Faltante '+fmt(m.faltante)+
@@ -158,12 +160,26 @@ el('save').onclick=async()=>{
    el('message').scrollIntoView()
  }catch(e){showError(e)}
 }
-api('read').then(s=>{
+let loading=false
+async function refresh(){
+ if(document.hidden||loading)return
+ loading=true
+ try{
+ const s=await api('read')
+ const choices=Object.entries(s.plans).filter(([,p])=>p.state==='Pendiente de aprobación'&&p.previous===s.current).map(([v])=>v)
+ if(current===s.current && JSON.stringify(choices)===JSON.stringify([...el('rev').options].map(o=>o.value)))return
+ const changed=current && current!==s.current
+ invalidate()
+ el('rev').replaceChildren()
  current=s.current
  el('site').textContent=s.site+' · Pasillo · EL-01 · Vigente '+current
- for(const [rev,p] of Object.entries(s.plans))
-   if(p.state==='Pendiente de aprobación'&&p.previous===current)el('rev').add(new Option(rev,rev))
+ for(const rev of choices)el('rev').add(new Option(rev,rev))
  if(!el('rev').length)el('message').textContent='Registra primero una propuesta DXF para el plano vigente'
- return historyList()
-}).catch(showError)
+ if(changed)el('message').textContent='Cambió el plano vigente. Revisa los metrados antes de volver a comparar.'
+ await historyList()
+ }catch(e){invalidate();current=null;showError(e)}finally{loading=false}
+}
+refresh()
+setInterval(refresh,2000)
+document.addEventListener('visibilitychange',refresh)
 </script></html>

@@ -93,3 +93,17 @@ class Budget(TestCase):
         self.line['unidad']='m'
         with self.assertRaises(ValueError):
             self.call()
+
+    def test_no_stock_record(self):
+        self.db.execute('DELETE FROM warehouse')
+        self.db.commit()
+        result=self.call()
+        self.assertIsNone(result['bodega'][0]['faltante'])
+        self.assertIsNone(result['presupuesto']['total'])
+
+    def test_revoked(self):
+        self.db.execute("UPDATE actors SET role='viewer' WHERE actor='a-foreman'")
+        self.db.commit()
+        for op in ('requests','estimate','save'):
+            with self.assertRaises(ValueError):
+                self.call(op)
