@@ -22,7 +22,8 @@ with TemporaryDirectory() as folder:
     with sqlite3.connect(path) as db:
         plan=apply(db,'luz','register',dict(revision='R5',origin='synthetic',text=drawing()))
         apply(db,'luz','publish',dict(revision='R5',previous='R4',sha256=plan['view']['sha256'],confirmed=True))
-    assert b'vigente R5' in read().stdout
+    updated=read()
+    assert b'vigente R5' in updated.stdout and b'EL-01/R4/R5' in updated.stdout
     for override in [dict(actor='sol'),dict(project='sur'),dict(session_active=False),
                      dict(entitled=False),dict(enrolled=False),dict(version=0)]:
         server.grant=MockGrant(**override)

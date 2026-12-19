@@ -29,7 +29,10 @@ def response(db,grant):
         return 403,b''
     if state['site']!=grant.project or state['manager']!='luz':
         return 403,b''
-    return 200,('SENTRY1 norte EL-01 '+state['current']+' NO_LINKED_CAPTURE\n').encode('ascii')
+    pauses=state['pauses']
+    alert=pauses[0]['id'] if pauses else '-'
+    status=('ACK' if pauses[0]['ack'] else 'REVIEW') if pauses else 'NONE'
+    return 200,('SENTRY2 norte EL-01 '+state['current']+' '+status+' '+alert+' NO_LINKED_CAPTURE\n').encode('ascii')
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):

@@ -1,6 +1,7 @@
 import unittest
 import io
-from field import apply,init,sqlite3,ezdxf
+from field import apply,init,sqlite3
+import ezdxf
 
 class Site(unittest.TestCase):
     def setUp(self):

@@ -7,7 +7,6 @@ import re
 import sqlite3
 
 
-import ezdxf
 import core_link
 import wall
 
@@ -27,6 +26,7 @@ def require(ok, message='Sin permiso'):
 def export_info(text):
     require(isinstance(text,str) and 0<len(text)<=100000 and text.isascii(), 'DXF inválido')
     try:
+        import ezdxf
         doc = ezdxf.read(io.StringIO(text))
         lines = list(doc.modelspace())
         require(doc.units in (4,6) and lines and len(lines)<=500)

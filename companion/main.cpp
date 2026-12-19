@@ -1,6 +1,7 @@
 // Synthetic loopback adapter only. Production sign-in is intentionally unavailable.
 #include <cstdio>
 #include <cstring>
+#include <string_view>
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -38,7 +39,10 @@ bool receive(char *buf, unsigned cap){
 #endif
 int main(int argc,char** argv){
     char body[256]={};
-    if(argc!=2)return 2;
+    if(argc!=2){
+        std::puts("Prueba local: use el paquete con py -3 -B smoke.py");
+        return 2;
+    }
     if(std::strcmp(argv[1],"--fixture-stdin")==0){
         const auto count=std::fread(body,1,sizeof body,stdin);
         if(count>=sizeof body-1 || std::memchr(body,0,count) || std::ferror(stdin))return 3;
@@ -49,12 +53,32 @@ int main(int argc,char** argv){
     }
 #endif
     else return 2;
-    char revision[6]={},evidence[24]={};
-    int consumed=0;
-    if(std::sscanf(body,"SENTRY1 norte EL-01 R%4[0123456789] %23[A-Z_] %n",
-                   revision,evidence,&consumed)!=2 || !consumed || body[consumed] || revision[0]=='0'
-                   || std::strcmp(evidence,"NO_LINKED_CAPTURE")!=0)return 3;
-    std::printf("SENTRY | PRUEBA LOCAL | Norte | EL-01 | Plano vigente R%s\n",revision);
+    std::string_view text(body);
+    auto take=[&](){
+        const auto pos=text.find(' ');
+        const auto token=text.substr(0,pos);
+        text=pos==text.npos ? std::string_view{} : text.substr(pos+1);
+        return token;
+    };
+    if(take()!="SENTRY2" || take()!="norte" || take()!="EL-01")return 3;
+    const auto rev=take(), state=take(), alert=take();
+    if(text!="NO_LINKED_CAPTURE\n" || rev.size()<2 || rev.size()>5 || rev[0]!='R'
+       || rev[1]=='0' || rev.find_first_not_of("0123456789",1)!=rev.npos)return 3;
+    if(state=="NONE"){
+        if(alert!="-")return 3;
+    }else{
+        if((state!="REVIEW" && state!="ACK") || alert.substr(0,6)!="EL-01/"
+            || alert.size()>128 || alert.size()<8 ||
+            alert.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-")!=alert.npos)
+            return 3;
+        const auto path=alert.substr(6);
+        const auto split=path.find('/');
+        if(split==path.npos || (path.substr(0,split)!=rev && path.substr(split+1)!=rev))return 3;
+    }
+    std::printf("SENTRY | PRUEBA LOCAL | Norte | EL-01 | Plano vigente %.*s\n",int(rev.size()),rev.data());
+    if(state=="NONE")std::puts("Sin alertas pendientes.");
+    else std::printf("Pausa: requiere revision | %.*s | %s\n",int(alert.size()),alert.data(),
+                     state=="ACK"?"Acuse registrado":"Pendiente");
     std::puts("Sin captura vinculada. Sin autorizacion de trabajos.");
     return 0;
 }

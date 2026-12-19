@@ -40,6 +40,9 @@ class Handler(BaseHTTPRequestHandler):
             require(isinstance(data,dict))
             actor=self.server.actor
             action=data.get('action')
+            allowed=getattr(self.server,'allowed_actions',None)
+            if allowed is not None:
+                require(isinstance(action,str) and action in allowed)
             require(isinstance(action,str))
             with closing(sqlite3.connect(self.server.db)) as db:
                 if action in ('estimate','save','requests'):
