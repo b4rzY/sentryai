@@ -23,3 +23,6 @@ body{background:radial-gradient(ellipse 75% 510px at 53% -30px,#344356,#222d3b 5
 .issue{background:linear-gradient(130deg,#354253,#2c3644);border-color:#4e5c6c}.issue[aria-pressed=true]{background:#403326;border-color:#ba995f}
 .camera-controls button,.capture-bar button,.actions .secondary{background:#354253;border-color:#5e6e80}
 .seg button[aria-pressed=true],.actions .primary{background:linear-gradient(145deg,#ffedc1,#d6a055);color:#21180c;box-shadow:inset 0 1px #fff9}
+:root{--bg:#0e0f11;--panel:#292a2f;--line:#4b4c52;--muted:#c3c3cb}
+body{background:radial-gradient(ellipse 76% 470px at 53% -30px,#2f3035,#191a1d 53%,transparent 83%),var(--bg)}
+.panel{background:linear-gradient(145deg,#37383f,#292a30 55%,#222328);border-color:#54555c}.timeline,.detail{background:#222329;border-color:#4b4c53}.progress{background:#2c2d32;border-color:#55565e}
