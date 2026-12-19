@@ -44,6 +44,8 @@ with sync_playwright() as pw:
     page.locator('select').select_option(index=2)
     assert page.evaluate("window.selectionDetail.globalId") == page.locator("select").input_value()
     assert page.locator('output').inner_text() == 'IFC '+page.locator('select').input_value()
+    page.locator("#prepare").tap()
+    assert "Sin envío" in page.inner_text("#work")
     page.get_by_label('Acercar').focus()
     before = canvas.screenshot()
     page.keyboard.press('Enter')

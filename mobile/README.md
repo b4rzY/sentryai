@@ -54,3 +54,22 @@ and stale revision states. Route missing evidence or suspected routing errors
 to an accountable reviewer and record correction and human reinspection.
 No automatic clearance. Require site-defined tolerances, control measurements
 and calibrated references before any automated alignment or mixed reality.
+
+## Reconstrucción experimental
+
+El Visor 3D prepara un borrador local sin transmisión. El adaptador Python
+recibe una referencia resuelta por servidor, registro de consentimiento y
+permisos, instalación local y supervisor inyectado. No se aceptan rutas web.
+Contrato basado en https://github.com/robbyant/lingbot-map#readme .
+Ejecutar python -m unittest test_worker y python test_mobile.py desde mobile.
+El ejecutor de prueba usa archivos vacíos y un proceso simulado. Iniciado solo
+indica proceso vivo. No hay inferencia, salida métrica ni conexión entre procesos.
+
+Antes de una prueba física en PC autorizada, comprobar NVIDIA y VRAM disponible,
+controlador y PyTorch con CUDA (referencia upstream 2.8.0 y 12.8), fijar revisión
+y verificar licencias y huellas de código, dependencias y pesos. Validar imágenes,
+retirar metadatos personales y exigir consentimiento vigente. Usar carpeta privada
+inmutable, supervisor con aislamiento de red y puertos, límites de memoria y tiempo,
+sin descarga automática. Verificar dos o más vistas autorizadas, inspeccionar
+resultado en entorno privado y contrastar escala y errores con controles externos
+antes de cualquier medición. Sin GPU, costos ni transferencias en este corte.

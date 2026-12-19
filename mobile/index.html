@@ -20,7 +20,7 @@ p{line-height:1.6;margin:12px 0}
 a{color:#c7dedf;font-size:14px}
 #state{position:absolute;top:10px;left:14px;pointer-events:none;font-weight:600}
 </style>
-<header><b>SENTRY / BIM</b><h1>Schependomlaan</h1>Planta baja · Modelo de referencia</header>
+<header><b>SENTRY · Visor 3D</b><h1>Schependomlaan</h1>Planta baja · Modelo de referencia</header>
 <main>
 <canvas aria-label="Vista 3D. Arrastra para girar, pellizca para ampliar o toca una pieza."></canvas>
 <div id="state" role="status">Cargando planta…</div>
@@ -33,6 +33,7 @@ a{color:#c7dedf;font-size:14px}
 <section>
 <label>Elemento BIM<select disabled><option value="">Selecciona un muro o una losa</option></select></label>
 <output aria-live="polite">Sin selección</output>
+<details open><summary>Reconstrucción fuera del teléfono</summary><p id="work">Selecciona un elemento para preparar la solicitud.</p><button id="prepare" style="font-size:16px" disabled>Preparar solicitud</button></details>
 <p>Plano aprobado · Sin vincular<br>Evidencia insuficiente · Sin registros<br>Captura · Sin fecha ni hora<br>Registro del servidor · Sin datos<br>Avance · No evaluado</p>
 <a href="https://github.com/openBIMstandards/Archive-DataSetSchependomlaan">ROOT bv · IFC adaptado</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
 </section>

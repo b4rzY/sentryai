@@ -4,7 +4,7 @@ import {OrbitControls} from './node_modules/three/examples/jsm/controls/OrbitCon
 const canvas = document.querySelector('canvas')
 const list = document.querySelector('select')
 const status = document.querySelector('#state')
-const buttons = document.querySelectorAll('button')
+const buttons = document.querySelectorAll('nav button')
 buttons.forEach(b => b.disabled = true)
 
 async function openZone() {
@@ -108,3 +108,15 @@ async function openZone() {
   status.textContent = data.length+' piezas · Toca o gira'
 }
 openZone().catch(() => { status.textContent = 'No se pudo cargar la planta' })
+
+// Only an untrusted selection hint. The server must authorize any future request.
+const prepare = document.querySelector('#prepare')
+const work = document.querySelector('#work')
+document.addEventListener('bim-selection', event => {
+  prepare.disabled = !event.detail.globalId
+  work.textContent = prepare.disabled ? 'Selecciona un elemento.' : 'Sin capturas autorizadas vinculadas.'
+  prepare.onclick = () => {
+    work.textContent='Borrador local · '+event.detail.globalId+' · Falta autorización y secuencia de captura. Sin envío.'
+    document.dispatchEvent(new CustomEvent('reconstruction-draft',{detail:{...event.detail,metric:false}}))
+  }
+})
