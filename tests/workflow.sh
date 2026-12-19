@@ -33,7 +33,14 @@ rejects 3 role_forbidden a-viewer intake torre instalaciones R4 a-foreman key fo
 rejects 5 stale_plan a-inspector intake torre instalaciones R3 a-foreman stale wrong
 rejects 4 foreman_not_found a-inspector intake torre instalaciones R4 b-foreman wrong other
 rejects 2 invalid_summary a-inspector intake torre instalaciones R4 a-foreman ctrl $'bad\ncontrol'
-rejects 2 invalid_summary a-inspector intake torre instalaciones R4 a-foreman utf $'\xc0\xaf'
+# Windows argv is UTF-16, so Git Bash may normalise an overlong UTF-8 byte pair before
+# the process starts. Exercise a real C1 control there and keep the overlong-byte check
+# on POSIX.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) invalid_utf8=$'\xc2\x80' ;;
+  *) invalid_utf8=$'\xc0\xaf' ;;
+esac
+rejects 2 invalid_summary a-inspector intake torre instalaciones R4 a-foreman utf "$invalid_utf8"
 contains "$(s a-inspector intake torre instalaciones R4 a-foreman report-1 'Bandejas: revisión en nivel 03')" '"issue":1,"state":"assigned","replayed":false'
 contains "$(s a-inspector intake torre instalaciones R4 a-foreman report-1 'Bandejas: revisión en nivel 03')" '"issue":1,"state":"assigned","replayed":true'
 rejects 5 retry_key_conflict a-inspector intake torre instalaciones R4 a-foreman report-1 'Distinto'
