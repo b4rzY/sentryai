@@ -4,7 +4,7 @@
  const ctx=canvas?.getContext('2d',{alpha:true});if(!ctx||!main)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const fine=matchMedia('(pointer: fine)');
- const trail=[];let w=0,h=0,frame=0,last=0,resize;
+ const trail=[];let w=0,h=0,frame=0,last=0,resize,split=true;
  const enabled=()=>!document.hidden&&!reduced.matches&&!document.documentElement.classList.contains('ambient-static');
  function size(){
   const r=main.getBoundingClientRect(),d=Math.min(1.4,window.devicePixelRatio||1);
@@ -23,31 +23,52 @@
   ctx.bezierCurveTo(-len*.34,-bend*.02,-len*.51,bend*.58,-len*.6,-bend*.55);
   ctx.fill();ctx.restore();
  }
- function draw(t){
-  frame=0;if(!enabled())return;
-  if(t-last>=31&&w&&h){
-   last=t;ctx.clearRect(0,0,w,h);ribbon(t/1000,0);ribbon(t/1000,1);
-   while(trail.length&&t-trail[0].t>680)trail.shift();
-   for(let i=1;i<trail.length;i++){
-    const a=trail[i-1],b=trail[i],fade=Math.max(0,1-(t-b.t)/680);
-    if(b.t-a.t>95||Math.hypot(a.x-b.x,a.y-b.y)>85)continue;
-    ctx.lineCap='round';ctx.lineJoin='round';
-    for(const [width,rgb,alpha] of [[12,'166,172,183',.13],[6,'30,32,37',.75],[2.2,'233,235,239',.44]]){
-      ctx.strokeStyle='rgba('+rgb+','+fade*alpha+')';ctx.lineWidth=width*fade+.3;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-.8,b.x,b.y);ctx.stroke();
-    }
-   }
+ function trace(points, stroke, width, shift=0){
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.beginPath();
+  ctx.moveTo(points[0].x,points[0].y+shift);
+  for(let i=1;i<points.length-1;i++){
+   const m=points[i], n=points[i+1];
+   ctx.quadraticCurveTo(m.x,m.y+shift,(m.x+n.x)/2,(m.y+n.y)/2+shift);
   }
-  frame=requestAnimationFrame(draw);
+  const end=points[points.length-1];ctx.lineTo(end.x,end.y+shift);ctx.stroke();
+ }
+ function draw(t){
+  frame=0;if(!enabled()||!w||!h)return;
+  if(t-last<28&&trail.length){frame=requestAnimationFrame(draw);return}
+  last=t;ctx.clearRect(0,0,w,h);ribbon(0,0);ribbon(0,1);
+  while(trail.length&&t-trail[0].t>720)trail.shift();
+  const groups=[];
+  for(const q of trail){
+   if(q.split||!groups.length)groups.push([]);
+   groups[groups.length-1].push(q);
+  }
+  for(const points of groups){
+   if(points.length<2)continue;
+   const head=points[points.length-1], tail=points[0];
+   const fade=Math.max(0,1-(t-head.t)/710);
+   const shine=ctx.createLinearGradient(tail.x,tail.y,head.x===tail.x&&head.y===tail.y?head.x+1:head.x,head.y);
+   shine.addColorStop(0,'rgba(170,177,190,0)');shine.addColorStop(.48,'rgba(181,186,198,'+(.22*fade)+')');shine.addColorStop(1,'rgba(244,245,250,'+(.58*fade)+')');
+   trace(points,'rgba(183,192,208,'+(.10*fade)+')',9);
+   trace(points,'rgba(9,10,12,'+(.54*fade)+')',5.4);
+   trace(points,shine,1.45,-1.05);
+   trace(points,'rgba(169,175,190,'+(.12*fade)+')',.85,2.1);
+  }
+  if(trail.length)frame=requestAnimationFrame(draw);
  }
  function sync(){
-  if(!enabled()){cancelAnimationFrame(frame);frame=0;trail.length=0;return}
-  size();if(!frame)frame=requestAnimationFrame(draw);
+  cancelAnimationFrame(frame);frame=0;
+  if(!enabled()){trail.length=0;split=true;return}
+  size();trail.length=0;split=true;draw(performance.now());
  }
  main.addEventListener('pointermove',e=>{
-  if(!enabled()||!fine.matches||e.pointerType!=='mouse'||e.target.closest('.workspace'))return;
-  const r=main.getBoundingClientRect(),t=performance.now();
-  trail.push({x:e.clientX-r.left,y:e.clientY-r.top,t});if(trail.length>50)trail.shift();
+  if(!enabled()||!fine.matches||e.pointerType!=='mouse'||e.target.closest('.workspace')){split=true;return}
+  const r=main.getBoundingClientRect(),t=performance.now(),x=e.clientX-r.left,y=e.clientY-r.top,a=trail[trail.length-1];
+  if(a&&!split&&Math.hypot(a.x-x,a.y-y)<1.9)return;
+  const cut=split||!a||t-a.t>115||Math.hypot(a.x-x,a.y-y)>100;
+  trail.push({x,y,t,split:cut});split=false;if(trail.length>65)trail.shift();
+  if(!frame)frame=requestAnimationFrame(draw);
  },{passive:true});
+ main.addEventListener('pointerleave',()=>{split=true},{passive:true});
  new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',sync);reduced.addEventListener('change',sync);
  window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(sync,90)},{passive:true});
