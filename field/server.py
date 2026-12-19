@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import sys
+from budget import init_budget,handle
 from contextlib import closing
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -19,6 +20,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):
+        if urlsplit(self.path).path=='/cambios' and MEMBERS[self.server.actor][2]=='manager':
+            return self.respond(Path(__file__).with_name('changes.html').read_bytes(),'text/html')
         if urlsplit(self.path).path=='/drawing.js':
             return self.respond(Path(__file__).with_name('drawing.js').read_bytes(),'text/javascript')
         if urlsplit(self.path).path!='/':
@@ -37,7 +40,9 @@ class Handler(BaseHTTPRequestHandler):
             action=data.get('action')
             require(isinstance(action,str))
             with closing(sqlite3.connect(self.server.db)) as db:
-                if action=='ask':
+                if action in ('estimate','save','requests'):
+                    result=handle(db,actor,action,data)
+                elif action=='ask':
                     result={'matches':retrieve(db,actor,data.get('question'))}
                 else:
                     result=apply(db,actor,action,data)
@@ -49,6 +54,7 @@ def make(actor,port,db='site.sqlite3'):
     require(actor in MEMBERS)
     with closing(sqlite3.connect(db)) as conn:
         init(conn)
+        init_budget(conn)
     app=HTTPServer(('127.0.0.1',port),Handler)
     app.db=db
     app.actor=actor
@@ -56,6 +62,6 @@ def make(actor,port,db='site.sqlite3'):
     return app
 
 if __name__=='__main__':
-    app=make(sys.argv[1],int(sys.argv[2]))
+    app=make(sys.argv[1],int(sys.argv[2]),sys.argv[3] if len(sys.argv)>3 else 'site.sqlite3')
     print(app.origin,flush=True)
     app.serve_forever()
