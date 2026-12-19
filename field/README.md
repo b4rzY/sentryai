@@ -62,3 +62,7 @@ persistente privado, validar membresía por recurso, proteger escrituras y proba
 aislamiento, auditoría y cuotas compartidas. Nunca publicar la base o los documentos.
 No hay despliegue. Próximos cortes separados: Visor 3D con reconstrucción autorizada
 fuera del móvil, SmartCut con restricciones y retazos, y asistente generativo evaluado.
+
+## Cambios de plano y presupuesto
+
+Ver [contrato, caso de casa y pruebas](CAMBIOS.md). La solicitud queda sin aprobar.
