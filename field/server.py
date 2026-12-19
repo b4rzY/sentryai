@@ -1,0 +1,61 @@
+import json
+import sqlite3
+import sys
+from contextlib import closing
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlsplit
+from field import apply,init,require,MEMBERS
+from assistant_local import retrieve
+
+class Handler(BaseHTTPRequestHandler):
+    def respond(self,body,mime='application/json',code=200):
+        raw=body if isinstance(body,bytes) else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header('Content-Type',mime+'; charset=utf-8')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Content-Length',str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self):
+        if urlsplit(self.path).path=='/drawing.js':
+            return self.respond(Path(__file__).with_name('drawing.js').read_bytes(),'text/javascript')
+        if urlsplit(self.path).path!='/':
+            return self.send_error(404)
+        self.respond(Path(__file__).with_name('index.html').read_bytes(),'text/html')
+
+    def do_POST(self):
+        try:
+            require(self.path=='/api' and self.headers.get('Origin')==self.server.origin)
+            require(self.headers.get_content_type()=='application/json')
+            size=int(self.headers.get('Content-Length','0'))
+            require(0<size<=220000)
+            data=json.loads(self.rfile.read(size))
+            require(isinstance(data,dict))
+            actor=self.server.actor
+            action=data.get('action')
+            require(isinstance(action,str))
+            with closing(sqlite3.connect(self.server.db)) as db:
+                if action=='ask':
+                    result={'matches':retrieve(db,actor,data.get('question'))}
+                else:
+                    result=apply(db,actor,action,data)
+            self.respond(result)
+        except (ValueError,TypeError) as e:
+            self.respond({'error':str(e) if type(e)==ValueError else 'Solicitud inválida'},code=400)
+
+def make(actor,port,db='site.sqlite3'):
+    require(actor in MEMBERS)
+    with closing(sqlite3.connect(db)) as conn:
+        init(conn)
+    app=HTTPServer(('127.0.0.1',port),Handler)
+    app.db=db
+    app.actor=actor
+    app.origin='http://127.0.0.1:'+str(app.server_port)
+    return app
+
+if __name__=='__main__':
+    app=make(sys.argv[1],int(sys.argv[2]))
+    print(app.origin,flush=True)
+    app.serve_forever()
