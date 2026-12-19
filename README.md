@@ -23,7 +23,7 @@ obra.
 
 ### Vistas del prototipo
 
-Capturas de la interfaz en un entorno de pruebas con datos sintéticos. El flujo no autoriza trabajos en obra.
+Capturas del modo Oscuro de la interfaz en un entorno de pruebas con datos sintéticos. El flujo no autoriza trabajos en obra.
 
 | Vista general | Alerta de plano obsoleto |
 |:---:|:---:|
