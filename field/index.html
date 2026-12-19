@@ -1,0 +1,94 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control de instalaciones</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;background:#102635;color:white;max-width:660px;margin:auto;padding:20px 16px 0}
+section,details,dialog{padding:16px;border-radius:18px;background:#1b394b;margin:14px 0;color:white}
+button,input,select{background:white;color:#102635;min-height:48px;font:inherit;padding:8px;border:none;border-radius:12px;max-width:100%;margin:5px 0}
+button{background:#82f0d6;font-weight:bold;cursor:pointer}h1,h2{line-height:1.2;margin:8px 0}h2{font-size:20px}
+#chat{position:fixed;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 3px 12px #102635}
+dialog{border:1px solid #82f0d6;margin:auto;width:min(92vw,460px);max-height:80dvh;overflow:auto}
+dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ffe2a4}summary{cursor:pointer;padding:10px 0}
+</style>
+<main style="height:calc(100dvh - 125px - env(safe-area-inset-bottom));overflow:auto"><small>SENTRY · PRUEBAS LOCALES</small><h1>Control de instalaciones</h1>
+<p id="site"></p>
+<section><h2>Pasillo · EL-01</h2>
+<form id="open"><label>Revisión <input name="revision" size="5" required value="R3"></label>
+<button>Abrir plano</button></form><p id="status" role="status"></p><div id="alerts"></div></section>
+<section><h2>Hallazgo</h2><p>Canalización · Evidencia insuficiente</p>
+<form id="finding"><label>Ejecución <select name="phase"><option>Antes</option><option>Durante</option></select></label>
+<button>Registrar hallazgo</button></form><div id="findings"></div></section>
+<details id="cad" hidden><summary>Planos de AutoCAD</summary>
+<form id="register"><p>Solo DXF sintético de líneas 2D a escala 1:1</p>
+<label>Origen <input name="origin" required maxlength="80"></label>
+<label>Revisión <input name="revision" required placeholder="R5"></label>
+<label>Exportación <input type="file" accept=".dxf" required></label><button>Registrar versión</button></form>
+<div id="plans"></div></details>
+<p>La decisión corresponde al responsable. Sin autorización automática de cierre.</p>
+</main><button id="chat" aria-haspopup="dialog">Consultar obra</button>
+<dialog aria-labelledby="title"><button id="close">Cerrar</button><h2 id="title">Consultar obra</h2>
+<p>Búsqueda local · Sin IA generativa</p>
+<form id="ask"><label>Pregunta <input name="question" required maxlength="240" placeholder="Plano vigente"></label>
+<button>Buscar</button></form><p id="answer" role="status"></p></dialog>
+<script>
+const el=id=>document.getElementById(id)
+const add=(root,text,tag='p')=>{
+ const item=document.createElement(tag)
+ item.textContent=text
+ root.append(item)
+ return item
+}
+function show(s){
+ const manager=s.role==='manager'
+ el('site').textContent='Obra '+s.site+' · Plano vigente '+s.current+' · Encargado de obra: '+s.manager
+ el('status').textContent=s.status
+ for(const id of ['alerts','findings','plans']) el(id).replaceChildren()
+ el('cad').hidden=!manager
+ for(const a of s.alerts){
+   const row=add(el('alerts'),'Plano obsoleto · '+a.id+' · requiere revisión antes de continuar ')
+   if(a.ack) add(row,'Acuse registrado','strong')
+   else add(row,'Acusar recibo','button').onclick=()=>send('ack',{id:a.id})
+ }
+ for(const f of s.findings){
+   const row=add(el('findings'),[f.phase,f.description,f.manager,f.state,f.note].filter(Boolean).join(' · ')+' ')
+   if(manager && ['Hallazgo','En reinspección'].includes(f.state))
+     add(row,'Pedir corrección','button').onclick=()=>send('request',{id:f.id})
+   if(!manager && f.state==='Corrección solicitada'){
+     const input=add(row,'','input')
+     input.setAttribute('aria-label','Corrección realizada')
+     add(row,'Registrar corrección','button').onclick=()=>send('correct',{id:f.id,note:input.value})
+   }
+   if(manager && f.state==='Corrección registrada')
+     add(row,'Revisar de nuevo','button').onclick=()=>send('review',{id:f.id})
+ }
+ for(const [rev,p] of Object.entries(s.plans))
+   add(el('plans'),[p.id,rev,p.origin,p.unit,p.scale,p.state].join(' · '))
+}
+async function send(action,data={}){
+ const target=el(action==='ask'?'answer':'status')
+ try{
+   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,action})})
+   const r=await response.json()
+   if(!response.ok) throw Error(r.error)
+   if(action==='ask') target.innerText=r.matches.map(m=>m.reference+' — '+m.text).join('\n')||'No tengo esa información'
+   else show(r)
+ }catch(e){target.textContent=e.message}
+}
+for(const form of document.forms) form.onsubmit=async e=>{
+ e.preventDefault()
+ const data=Object.fromEntries(new FormData(form))
+ if(form.id==='register'){
+   const file=form.querySelector('[type=file]').files[0]
+   if(file.size>100000) return el('status').textContent='DXF demasiado grande'
+   data.text=await file.text()
+ }
+ send(form.id,data)
+}
+el('chat').onclick=()=>document.querySelector('dialog').showModal()
+el('close').onclick=()=>document.querySelector('dialog').close()
+const query=new URLSearchParams(location.search)
+if(query.has('rev') && query.get('plan')==='EL-01'){
+ const revision=query.get('rev')
+ el('open').elements.revision.value=revision
+ send('open',{revision})
+}else send('read')
+</script></html>
