@@ -2,6 +2,8 @@
 
 A private, runnable first slice. Uses the system SQLite library (3.37+), CMake 3.20+, a C++23 compiler and Bash for the CLI integration test. There is no HTTP server or production deployment.
 
+The integrated progress/forecast flow, its JSON status contract and the current verification results are in [PROGRESS-WORKFLOW.md](PROGRESS-WORKFLOW.md). The design boundary and remaining risks are in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ```sh
 cmake -S . -B build
 cmake --build build
