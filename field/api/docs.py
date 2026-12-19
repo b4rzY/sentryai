@@ -1,12 +1,19 @@
 """Private-route skeleton. Default deployment exposes no records."""
 from http.server import BaseHTTPRequestHandler
 import json
+import os
+from private_config import validate, ConfigurationError
 
 def resolve_session(request):
     return None  # replace with verified identity and scoped data service
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        try:
+            validate(os.environ)
+        except ConfigurationError:
+            self.send_error(503)
+            return
         session=resolve_session(self)
         if session is None:
             self.send_error(401)
