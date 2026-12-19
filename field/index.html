@@ -14,21 +14,25 @@ dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ff
 <section><h2>Pasillo · EL-01</h2>
 <form id="open"><label>Revisión <input name="revision" size="5" required value="R3"></label>
 <button>Abrir plano</button></form><p id="status" role="status"></p><div id="alerts"></div></section>
+<div id="drawing" aria-live="polite"></div>
 <section><h2>Hallazgo</h2><p>Canalización · Evidencia insuficiente</p>
 <form id="finding"><label>Ejecución <select name="phase"><option>Antes</option><option>Durante</option></select></label>
 <button>Registrar hallazgo</button></form><div id="findings"></div></section>
 <details id="cad" hidden><summary>Planos de AutoCAD</summary>
-<form id="register"><p>Solo DXF sintético de líneas 2D a escala 1:1</p>
+<form id="register"><p>DXF sintético de líneas 2D · Pasillo · EL-01</p>
+<label>Anterior <input id="previous" name="previous" readonly></label>
+<label>Escala del modelo <select name="scale"><option>Sin verificar</option><option>1:1 declarada</option></select></label>
 <label>Origen <input name="origin" required maxlength="80"></label>
 <label>Revisión <input name="revision" required placeholder="R5"></label>
 <label>Exportación <input type="file" accept=".dxf" required></label><button>Registrar versión</button></form>
-<div id="plans"></div></details>
+<p id="versions"></p><div id="plans"></div></details>
 <p>La decisión corresponde al responsable. Sin autorización automática de cierre.</p>
 </main><button id="chat" aria-haspopup="dialog">Consultar obra</button>
 <dialog aria-labelledby="title"><button id="close">Cerrar</button><h2 id="title">Consultar obra</h2>
 <p>Búsqueda local · Sin IA generativa</p>
 <form id="ask"><label>Pregunta <input name="question" required maxlength="240" placeholder="Plano vigente"></label>
 <button>Buscar</button></form><p id="answer" role="status"></p></dialog>
+<script src="/drawing.js"></script>
 <script>
 const el=id=>document.getElementById(id)
 const add=(root,text,tag='p')=>{
@@ -42,7 +46,7 @@ function show(s){
  el('site').textContent='Obra '+s.site+' · Plano vigente '+s.current+' · Encargado de obra: '+s.manager
  el('status').textContent=s.status
  for(const id of ['alerts','findings','plans']) el(id).replaceChildren()
- el('cad').hidden=!manager
+ renderDrawing(s,manager)
  for(const a of s.alerts){
    const row=add(el('alerts'),'Plano obsoleto · '+a.id+' · requiere revisión antes de continuar ')
    if(a.ack) add(row,'Acuse registrado','strong')
@@ -60,8 +64,7 @@ function show(s){
    if(manager && f.state==='Corrección registrada')
      add(row,'Revisar de nuevo','button').onclick=()=>send('review',{id:f.id})
  }
- for(const [rev,p] of Object.entries(s.plans))
-   add(el('plans'),[p.id,rev,p.origin,p.unit,p.scale,p.state].join(' · '))
+
 }
 async function send(action,data={}){
  const target=el(action==='ask'?'answer':'status')
@@ -70,8 +73,12 @@ async function send(action,data={}){
    const r=await response.json()
    if(!response.ok) throw Error(r.error)
    if(action==='ask') target.innerText=r.matches.map(m=>m.reference+' — '+m.text).join('\n')||'No tengo esa información'
-   else show(r)
- }catch(e){target.textContent=e.message}
+   else {show(r); if(r.view || action==="open" || action==="register") el("status").scrollIntoView()}
+ }catch(e){
+   if(action!=='ask') el('drawing').replaceChildren()
+   target.textContent=e.message
+   target.scrollIntoView()
+ }
 }
 for(const form of document.forms) form.onsubmit=async e=>{
  e.preventDefault()

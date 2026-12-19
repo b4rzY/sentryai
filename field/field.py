@@ -5,7 +5,7 @@ import json
 import math
 import re
 import sqlite3
-from contextlib import closing
+
 
 import ezdxf
 
@@ -28,19 +28,26 @@ def export_info(text):
         doc = ezdxf.read(io.StringIO(text))
         lines = list(doc.modelspace())
         require(doc.units in (4,6) and lines and len(lines)<=500)
+        segments=[]
         for entity in lines:
             require(entity.dxftype()=='LINE')
             for point in (entity.dxf.start, entity.dxf.end):
-                require(point.z==0 and all(map(math.isfinite,point)))
+                require(point.z==0 and all(math.isfinite(v) and abs(v)<=1e9 for v in point))
+            a,b=entity.dxf.start,entity.dxf.end
+            require(math.hypot(a.x-b.x,a.y-b.y)>=1e-6)
+            segments.append([a.x,a.y,b.x,b.y])
     except Exception as error:
         raise ValueError('Se requiere DXF 2D de líneas en mm o m') from error
-    return dict(unit={4:'mm',6:'m'}[doc.units], lines=len(lines),
+    return dict(unit={4:'mm',6:'m'}[doc.units], lines=len(lines),segments=segments,
                 sha256=hashlib.sha256(text.encode()).hexdigest())
 
 def init(db):
     db.executescript("""
     CREATE TABLE IF NOT EXISTS sites(
       tenant TEXT, site TEXT, state TEXT NOT NULL, PRIMARY KEY(tenant,site));
+    CREATE TABLE IF NOT EXISTS drawings(
+      tenant TEXT,site TEXT,plan TEXT,revision TEXT,sha TEXT NOT NULL,original TEXT NOT NULL,
+      PRIMARY KEY(tenant,site,plan,revision));
     CREATE TABLE IF NOT EXISTS history(
       tenant TEXT, site TEXT, actor TEXT, action TEXT, item TEXT,
       recorded TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -61,6 +68,8 @@ def apply(db, actor, action, data):
         s = json.loads(row[0])
         alerts, findings = s['alerts'], s['findings']
         status = ''
+        opened=None
+        archived=s.setdefault('archived',['R3'])
         item = data.get('id','')
         if action=='open':
             rev = data.get('revision')
@@ -68,11 +77,15 @@ def apply(db, actor, action, data):
             item = rev
             if rev==s['current']:
                 status='Plano vigente'
-            elif rev=='R3':
+                opened=rev
+            elif rev in archived:
                 status='Plano obsoleto · requiere revisión antes de continuar'
                 item = f'EL-01/{rev}/{s["current"]}'
                 if not any(a['id']==item for a in alerts):
                     alerts.append(dict(id=item,manager=manager,ack=False))
+            elif rev in s['plans'] and role=='manager':
+                status='Propuesta sin aprobar · no usar para ejecutar'
+                opened=rev
             else:
                 status='Revisión desconocida · requiere revisión antes de continuar'
         elif action=='ack':
@@ -103,16 +116,51 @@ def apply(db, actor, action, data):
         elif action=='register':
             require(role=='manager')
             item=data.get('revision')
-            require(isinstance(item,str) and REV.fullmatch(item) and int(item[1:])>4
+            require(isinstance(item,str) and REV.fullmatch(item) and int(item[1:])>int(s['current'][1:])
                     and item not in s['plans'],'Revisión inválida o duplicada')
             origin=data.get('origin')
             require(isinstance(origin,str) and 0<len(origin.strip())<=80,'Falta origen')
             info=export_info(data.get('text'))
-            s['plans'][item]=dict(info,id='EL-01',origin=origin,scale='1:1',state='Pendiente de aprobación')
+            previous=data.get('previous',s['current'])
+            require(previous==s['current'],'Cambió la revisión vigente')
+            drawing=data['text']
+            scale=data.get('scale','Sin verificar')
+            require(scale in ('1:1 declarada','Sin verificar'),'Escala inválida')
+            db.execute('INSERT INTO drawings VALUES(?,?,?,?,?,?)',
+                (*scope,'EL-01',item,info['sha256'],drawing))
+            s['plans'][item]=dict(info,id='EL-01',zone='Pasillo',origin=origin,
+                previous=previous,scale=scale,state='Pendiente de aprobación')
+            opened=item
+            status='Propuesta sin aprobar · no usar para ejecutar'
+        elif action=='publish':
+            require(actor==manager)
+            item=data.get('revision')
+            require(isinstance(item,str) and REV.fullmatch(item),'Revisión inválida')
+            target=s['plans'].get(item)
+            require(target and target.get('previous')==s['current']==data.get('previous')
+                    and target['state']=='Pendiente de aprobación','Propuesta desactualizada')
+            require(data.get('confirmed') is True and data.get('sha256')==target['sha256'],
+                    'Se requiere confirmación del encargado para este archivo')
+            old=s['current']
+            archived.append(old)
+            if old in s['plans']:
+                s['plans'][old]['state']='Plano obsoleto'
+            target.update(state='Plano vigente',approved_by=actor)
+            s['current']=item
+            for other in s['plans'].values():
+                if other['state']=='Pendiente de aprobación' and other.get('previous')!=item:
+                    other['state']='Requiere nueva comparación'
+            status='Plano vigente · '+item
+            opened=item
         else:
             require(action=='read')
         if action!='read':
             db.execute('UPDATE sites SET state=? WHERE tenant=? AND site=?',(json.dumps(s),*scope))
             db.execute('INSERT INTO history(tenant,site,actor,action,item) VALUES(?,?,?,?,?)',
                        (*scope,actor,action,item))
-        return dict(s,alerts=alerts if actor==manager else [],site=site,role=role,status=status,manager=manager)
+        public={r:{k:v for k,v in p.items() if k!='segments'}
+                for r,p in s['plans'].items() if actor==manager or r==s['current']}
+        view=None
+        if opened and opened in public and 'segments' in s['plans'][opened]:
+            view=dict(s['plans'][opened],revision=opened)
+        return dict(s,plans=public,view=view,alerts=alerts if actor==manager else [],site=site,role=role,status=status,manager=manager)

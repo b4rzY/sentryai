@@ -19,6 +19,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):
+        if urlsplit(self.path).path=='/drawing.js':
+            return self.respond(Path(__file__).with_name('drawing.js').read_bytes(),'text/javascript')
         if urlsplit(self.path).path!='/':
             return self.send_error(404)
         self.respond(Path(__file__).with_name('index.html').read_bytes(),'text/html')

@@ -3,7 +3,7 @@
 Pruebas locales exclusivamente con casos sintéticos. Desde field, instalar
 ezdxf==1.4.5 y playwright para Python. Ejecutar python -m unittest y
 python browser_check.py con Chromium instalado o CHROMIUM apuntando al binario.
-Pasaron cuatro pruebas y el recorrido móvil Chromium 143 de 390 × 844.
+Pasaron siete pruebas y el recorrido móvil Chromium 143 de 390 × 844.
 La prueba recorre alerta por URL QR, acuse, corrección, reinspección y consulta
 entre dos empresas. No cubre lector óptico, autenticación real ni iPhone físico.
 
@@ -23,8 +23,26 @@ Antes o durante la ejecución, registrar evidencia insuficiente, pedir correcci�
 registrar la intervención y revisar de nuevo. Nunca se concede conformidad.
 Crear pasillo.dxf con python fixture.py y registrar R5 en Planos de AutoCAD.
 Admite solo exportaciones ASCII 2D de líneas 1:1 en mm o m de hasta 100000 bytes.
-Se guarda la ficha y huella del texto, no el archivo. No se aprueban versiones.
-Faltan custodia del original, análisis aislado de archivos no confiables y revisión humana.
+La tabla drawings conserva el texto DXF ASCII y su SHA-256. La ficha indica
+unidades del encabezado, escala sin verificar o declarada manualmente, zona,
+obra, identificador y revisión anterior. No se infieren dimensiones o metrados.
+No se admiten PDF, DWG, bloques, polilíneas ni dibujos 3D. No se llama a APS.
+Faltan custodia productiva, análisis aislado de archivos y autenticación real.
+
+## Publicación local de prueba
+
+Usar una base sintética nueva. Abrir Planos de AutoCAD como luz, indicar origen,
+seleccionar pasillo.dxf y registrar R5. Verificar el SVG del espacio modelo y
+la huella. Solo el encargado puede confirmar y pulsar Publicar como plano vigente.
+La confirmación se vincula a la huella y la revisión anterior. Si otra versión
+se adelanta, volver a registrar con otro número tras revisar la nueva base.
+La versión inicial R4 es solo una referencia sin geometría. La vista se actualiza
+al abrir o recargar, sin sincronización en vivo. Probar como ana con
+/?plan=EL-01&rev=R5 y luego /?plan=EL-01&rev=R4. La segunda apertura avisa
+al encargado y oculta el dibujo. El acuse no se hereda a la siguiente revisión.
+La acción publish queda en history con autor, momento UTC y versión.
+Ejecutar también python drawing_check.py. Pasó en Chromium 143 a 375 × 812
+con carga DXF, rechazo de publicación sin confirmar, apertura, alerta y acuse.
 DWG queda para evaluación de permisos y costos de Autodesk APS. IFC sigue en el visor.
 
 ## Consulta y ruta privada
