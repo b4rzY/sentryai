@@ -1,0 +1,38 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perfil del terreno</title>
+<style>
+body{font:17px system-ui;margin:5vh auto;max-width:640px;padding:16px;background:#102635;color:white}
+svg{background:#18384a;width:100%;border-radius:18px}button,input{width:100%;min-height:48px}
+button{background:#84efda;border:0;border-radius:14px;font:bold 17px system-ui}small{color:#84efda}
+</style>
+<small>SENTRY · DATOS SINTÉTICOS</small><h1>Perfil del terreno</h1>
+<label>Sección local Y (m) <output id="value"></output><input type="range" min="0" max="11" step=".5" value="5"></label>
+<svg viewBox="0 0 340 170" role="img" aria-label="Perfil de cotas en metros, eje vertical ampliado">
+<path d="M40 10V140H325" fill="none" stroke="#9fbacf"/>
+<g fill="white" font-size="12"><text x="3" y="24">6 m</text><text x="3" y="140">5 m</text><text x="40" y="159">0 m</text><text x="294" y="159">10 m</text></g>
+<polyline stroke="#84efda" fill="none" stroke-width="4"/></svg>
+<p>Distancia horizontal y cota · Eje vertical ampliado</p>
+<div role="status"></div><button>Exportar medición JSON</button>
+<p>Referencia local este, norte y altura en metros. Uso ilustrativo. Sin validez topográfica, constructiva o de seguridad.</p>
+<script type="module">
+import {example,report} from './geometry.mjs'
+const q=s=>document.querySelector(s)
+let current
+function draw(){
+ const y=Number(q('input').value)
+ q('output').value=y
+ current=report({...example,path:[[0,y],[5,y],[10,y]]})
+ const r=current.result
+ q('polyline').setAttribute('points',r.profile?.map(p=>[40+p.stationM*28,140-(p.world[2]-5)*120].join(',')).join(' ')||'')
+ q('div').innerText=r.segments?.map((s,i)=>'Tramo '+(i+1)+' · '+s.percent.toFixed(2)+' % · '+s.degrees.toFixed(2)+'°').join('\n')||r.status+' · '+r.reason
+}
+q('input').oninput=draw
+draw()
+q('button').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}))
+ a.download='perfil.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+</script></html>
