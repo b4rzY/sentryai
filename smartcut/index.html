@@ -1,0 +1,32 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartCut</title>
+<style>body{font:17px system-ui;color:white;background:#102635;max-width:640px;margin:auto;padding:18px}input,textarea,button{box-sizing:border-box;display:block;padding:12px;border:none;border-radius:10px;font-size:16px;width:100%;margin:8px 0 18px}button{background:#82f0d6;font-weight:bold}pre{white-space:pre-wrap}</style>
+<h1>SmartCut</h1><p>Milímetros · Una fila por pieza, ancho y alto separados por espacio. Sin giro.</p>
+<form>
+<label>Placas y retazos disponibles<textarea id="stock" rows="3">2440 1220
+500 350</textarea></label>
+<label>Piezas<textarea id="parts" rows="4">1200 600
+1000 500
+450 300</textarea></label>
+<label>Ancho de corte<input type="number" id="kerf" required min="0" value="3"></label>
+<button>Calcular distribución</button></form>
+<pre role="status"></pre><p>Propuesta heurística. Revisar medidas y restricciones antes de cortar.</p>
+<script type="module">
+import {cut} from './cut.mjs'
+const q=s=>document.querySelector(s)
+function read(id){
+ return q(id).value.trim().split('\n').map((line,i)=>{
+   const v=line.trim().split(/\s+/).map(Number)
+   if(v.length!==2) throw Error('Se necesitan dos medidas por fila')
+   return {id:String(i+1),w:v[0],h:v[1]}
+ })
+}
+q('form').onsubmit=e=>{
+ e.preventDefault()
+ try{
+   const r=cut({stock:read('#stock'),parts:read('#parts'),kerf:q('#kerf').valueAsNumber})
+   const describe=b=>'Placa '+b.sheet+' · '+b.w+' × '+b.h+' en ('+b.x+', '+b.y+')'
+   q('pre').textContent=[...r.placed.map(p=>'Pieza '+p.id+' · '+describe(p)),'Sin ubicar: '+(r.unplaced.join(', ')||'ninguna'),'Retazos',...r.remnants.map(describe)].join('\n')
+ }catch(err){q('pre').textContent=err.message}
+}
+</script></html>
