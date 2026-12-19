@@ -75,7 +75,9 @@ function clearWall(reason){
  wallEl('wallResult').textContent=reason
 }
 function syncWall(s){
- wallPanel.hidden=s.site!=='norte'||s.manager!=='luz'
+ const scan=document.querySelector('[data-panel="wallPanel"]')
+ scan.disabled=s.site!=='norte'||s.manager!=='luz'
+ wallPanel.hidden=panel!=='wallPanel'||scan.disabled
  if(wallData && wallData.revision!==s.current)clearWall('Cambió la revisión. Repetir comparación.')
 }
 async function compareWall(){

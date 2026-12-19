@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Control de instalaciones</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.5 system-ui;background:#102635;color:white;max-width:660px;margin:auto;padding:20px 16px 0}
@@ -24,15 +24,40 @@ dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ff
 #wallPanel details{padding:0}
 #wallValues{font-weight:bold;font-variant-numeric:tabular-nums}
 #wallResult{color:#ffe3bb}
+body{height:100vh;height:100dvh;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;overflow:hidden;background:#0b1c29}
+header,footer,nav{display:flex;align-items:center;gap:6px}
+header{justify-content:space-between;padding:12px 2px}
+header strong{letter-spacing:2px;color:#82f0d6}
+header small{font-weight:600}
+main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px 12px}
+h1{margin:4px 0 16px;font-size:29px}
+#site{font-weight:600}#live{font-size:14px;color:#b7ccda}
+#counter{font:600 14px system-ui;background:#ffdb95;border-radius:20px}
+#counter[hidden]{display:none}
+footer{justify-content:flex-end}
+#chat{position:static;background:#213c50;color:#bafbed;border:1px solid #558c90;box-shadow:none}
+nav{padding:4px 0 8px;border-top:1px solid #527282}
+nav button{flex:1;min-width:0;padding:6px 0;display:grid;place-items:center;gap:4px;color:#bfd2de;background:transparent;font-size:clamp(12px,3.6vw,15px);font-weight:600}
+nav button[aria-current]{background:#164c4e;color:#adffea}
+nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round}
+button:focus-visible,summary:focus-visible{outline:3px solid #ffcb7e;outline-offset:2px}
+button:disabled{opacity:.55}
+[hidden]{display:none!important}
+#wallPanel{margin:0;padding:12px}
+#wallPanel canvas{display:block;max-height:44dvh;object-fit:contain}
+#drawing{overflow-wrap:anywhere}
+@media(max-height:490px){header{display:none}footer{position:absolute;right:12px;top:0}h1{padding-right:140px}nav svg{display:none}}
 </style>
-<main style="height:calc(100dvh - 125px - env(safe-area-inset-bottom));overflow:auto"><small>SENTRY · PRUEBAS LOCALES</small><h1>Control de instalaciones</h1>
+<header><strong>SENTRY</strong><small>PRUEBA LOCAL</small><button id="counter" hidden></button></header>
+<main><h1 id="screen" tabindex="-1">Obra</h1>
+<div id="home">
 <p id="live" role="status"></p><p id="site"></p><p id="coverage"></p>
 <section><h2>Pasillo · EL-01</h2>
 <form id="open"><label>Revisión <input name="revision" size="5" required value="R3"></label>
 <button>Abrir plano</button></form><p id="status" role="status"></p><div id="alerts"></div>
 <div id="alertList" aria-live="polite"></div>
 <button id="confirmPlan" hidden disabled>Confirmar plano vigente en la aplicación</button></section>
-<div id="drawing" aria-live="polite"></div>
+</div>
 <section id="wallPanel" hidden>
 <small>MODELO DE PRUEBA · PASILLO</small>
 <h2>Posición del muro M-01</h2>
@@ -65,9 +90,10 @@ dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ff
 <button hidden id="snap">Tomar imagen local</button><button hidden id="stopCamera">Cerrar y descartar</button>
 <p id="cameraState" role="status"></p></details>
 </section>
-<section><h2>Hallazgo</h2><p>Canalización · Evidencia insuficiente</p>
+<section id="cases" hidden><h2>Hallazgo</h2><p>Canalización · Evidencia insuficiente</p>
 <form id="finding"><label>Ejecución <select name="phase"><option>Antes</option><option>Durante</option></select></label>
 <button>Registrar hallazgo</button></form><div id="findings"></div></section>
+<div id="plansScreen" hidden><div id="drawing" aria-live="polite"></div>
 <details id="cad" hidden><summary>Planos de AutoCAD</summary>
 <form id="register"><a style="color:#82f0d6" href="/cambios">Cambios de plano y presupuesto</a><p>DXF sintético de líneas 2D · Pasillo · EL-01</p>
 <label>Anterior <input id="previous" name="previous" readonly></label>
@@ -75,9 +101,15 @@ dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ff
 <label>Origen <input name="origin" required maxlength="80"></label>
 <label>Revisión <input name="revision" required placeholder="R5"></label>
 <label>Exportación <input type="file" accept=".dxf" required></label><button>Registrar versión</button></form>
-<p id="versions"></p><div id="plans"></div></details>
+<p id="versions"></p><div id="plans"></div></details></div>
 <p>La decisión corresponde al responsable. Sin autorización automática de cierre.</p>
-</main><button id="chat" aria-haspopup="dialog">Consultar obra</button>
+</main><footer><button id="chat" aria-haspopup="dialog">Consultar obra</button></footer>
+<nav aria-label="Secciones de obra">
+<button data-panel="home" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21V7L12 3L21 7V21H3M9 21V14H15V21M8 9H16"/></svg>Obra</button>
+<button data-panel="plansScreen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21ZM9 3V19M15 5V21"/></svg>Planos</button>
+<button data-panel="wallPanel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4H8M16 4H21V9M21 15V20H16M8 20H3V15M3 12H21"/></svg>Escanear</button>
+<button data-panel="cases"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3L22 21H2ZM12 9V14M12 16V18"/></svg>Hallazgos</button>
+</nav>
 <dialog aria-labelledby="title"><button id="close">Cerrar</button><h2 id="title">Consultar obra</h2>
 <p>Búsqueda local · Sin IA generativa</p>
 <form id="ask"><label>Pregunta <input name="question" required maxlength="240" placeholder="Plano vigente"></label>
@@ -103,6 +135,23 @@ const add=(root,text,tag='p')=>{
  root.append(item)
  return item
 }
+let panel='home'
+function navigate(id){
+ const button=document.querySelector('[data-panel="'+id+'"]')
+ if(!button||button.disabled)return
+ if(panel==='wallPanel'&&id!==panel)stopCamera()
+ panel=id
+ for(const tab of document.querySelectorAll('nav button')){
+   const visible=tab===button
+   el(tab.dataset.panel).hidden=!visible
+   if(visible)tab.setAttribute('aria-current','page')
+   else tab.removeAttribute('aria-current')
+ }
+ el('screen').textContent=button.textContent
+ document.querySelector('main').scrollTop=0
+}
+for(const tab of document.querySelectorAll('nav button'))tab.onclick=()=>navigate(tab.dataset.panel)
+el('counter').onclick=()=>navigate('home')
 let current=null, pending=0, generation=0, refreshing=false, alertKey=''
 const pause=el('pause')
 let lastFocus=null, activePause=null
@@ -135,11 +184,14 @@ el('evidenceBtn').onclick=()=>el('proof').hidden=!el('proof').hidden
 el('dismiss').onclick=()=>pause.close()
 pause.addEventListener('close',()=>{
  activePause=null
- const target=lastFocus?.isConnected && lastFocus!==document.body ? lastFocus : el('open').querySelector('button')
+ const target=lastFocus?.isConnected && lastFocus.offsetWidth && lastFocus!==document.body ? lastFocus :
+    (panel==='home'?el('open').querySelector('button'):document.querySelector('nav [aria-current]'))
  target.focus({preventScroll:true})
 })
 function alerts(s,trigger=false){
  alertKey=JSON.stringify([s.alerts,s.pauses])
+ el('counter').hidden=!s.pauses.length
+ el('counter').textContent='Revisar · '+s.pauses.length
  el('alertList').replaceChildren()
  el('confirmPlan').hidden=s.role!=='manager'
  el('confirmPlan').disabled=s.pauses.length>0
@@ -209,6 +261,7 @@ async function refresh(){
      el('open').elements.revision.value=r.current
      el('answer').textContent=''
      show(r,true)
+     if(r.view)navigate('plansScreen')
      if(prior) el('status').textContent='Plano obsoleto '+prior+' · Ahora vigente '+r.current+
        ' · requiere revisión antes de continuar'
      el('live').textContent='Actualizado · Plano vigente '+r.current
@@ -223,7 +276,9 @@ async function refresh(){
      stopCamera()
      pause.close()
      el('confirmPlan').disabled=true
-     el('alertList').replaceChildren()
+     el('counter').hidden=!s.pauses.length
+ el('counter').textContent='Revisar · '+s.pauses.length
+ el('alertList').replaceChildren()
      for(const id of ['drawing','plans','findings','alerts','answer']) el(id).replaceChildren()
      el('cad').hidden=true
      el('coverage').textContent=''
@@ -247,7 +302,7 @@ async function send(action,data={}){
    if(action==='ask') target.innerText=r.matches.map(m=>m.reference+' — '+m.text).join('\n')||'No tengo esa información'
    else {show(r,action==="read"); if(r.view || action==="open" || action==="register") el("status").scrollIntoView()}
  }catch(e){
-   if(action!=='ask') el('drawing').replaceChildren()
+   if(action!=='ask'){el('drawing').replaceChildren();navigate('home')}
    target.textContent=e.message
    target.scrollIntoView()
  }finally{pending--}

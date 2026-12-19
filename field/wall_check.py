@@ -31,6 +31,7 @@ with sync_playwright() as pw:
                   return stream
                 }""")
             page.goto(app.origin)
+            page.locator('[data-panel="wallPanel"]').tap()
             def compare(case):
                 page.locator('#sample').select_option(case)
                 page.locator('#measure').tap()

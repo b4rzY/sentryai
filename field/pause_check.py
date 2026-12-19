@@ -48,6 +48,7 @@ with sync_playwright() as pw:
             p.reload()
             expect(p.locator('#confirmPlan')).to_be_enabled()
             expect(modal).to_be_hidden()
+            p.locator('[data-panel="cases"]').click()
             p.locator('#finding button').click()
             expect(p.locator('#findings')).to_contain_text('insuficiente')
             expect(modal).to_be_hidden()
