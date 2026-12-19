@@ -8,12 +8,22 @@ button{background:#82f0d6;font-weight:bold;cursor:pointer}h1,h2{line-height:1.2;
 #chat{position:fixed;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 3px 12px #102635}
 dialog{border:1px solid #82f0d6;margin:auto;width:min(92vw,460px);max-height:80dvh;overflow:auto}
 dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ffe2a4}summary{cursor:pointer;padding:10px 0}
+#pause{background:#122b3a;color:#fff;border:2px solid #ffcf87;border-radius:28px;padding:22px;box-shadow:0 20px 60px #0009,inset 0 2px 1px #ffffff5e;max-height:85vh;max-height:85dvh}
+#pause h2{font-size:25px;color:#ffe0a5}
+#pause button,#pause input{width:100%}
+#pause::backdrop{background:#06111cd9}
+#pause .secondary{background:#284658;color:white;border:1px solid #b2dbea}
+#alertList button{display:block}
+@supports(backdrop-filter:blur(20px)){#pause{background:linear-gradient(145deg,#2b4c5df5,#102638f5);backdrop-filter:blur(20px)}}
+@media(prefers-reduced-motion:no-preference){#pause[open]{animation:appear .17s ease-out}@keyframes appear{from{opacity:.3;transform:translateY(10px)}}}
 </style>
 <main style="height:calc(100dvh - 125px - env(safe-area-inset-bottom));overflow:auto"><small>SENTRY · PRUEBAS LOCALES</small><h1>Control de instalaciones</h1>
-<p id="live" role="status"></p><p id="site"></p>
+<p id="live" role="status"></p><p id="site"></p><p id="coverage"></p>
 <section><h2>Pasillo · EL-01</h2>
 <form id="open"><label>Revisión <input name="revision" size="5" required value="R3"></label>
-<button>Abrir plano</button></form><p id="status" role="status"></p><div id="alerts"></div></section>
+<button>Abrir plano</button></form><p id="status" role="status"></p><div id="alerts"></div>
+<div id="alertList" aria-live="polite"></div>
+<button id="confirmPlan" hidden disabled>Confirmar plano vigente en la aplicación</button></section>
 <div id="drawing" aria-live="polite"></div>
 <section><h2>Hallazgo</h2><p>Canalización · Evidencia insuficiente</p>
 <form id="finding"><label>Ejecución <select name="phase"><option>Antes</option><option>Durante</option></select></label>
@@ -32,6 +42,17 @@ dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ff
 <p>Búsqueda local · Sin IA generativa</p>
 <form id="ask"><label>Pregunta <input name="question" required maxlength="240" placeholder="Plano vigente"></label>
 <button>Buscar</button></form><p id="answer" role="status"></p></dialog>
+<dialog id="pause" role="alertdialog" aria-modal="true" aria-labelledby="pauseTitle" aria-describedby="cause context">
+<h2 id="pauseTitle" tabindex="-1">Pausa: requiere revisión</h2>
+<p id="cause"></p><p id="context"></p>
+<p>Solo se pausa la confirmación de este plano en la aplicación. El acuse no autoriza reanudar trabajos.</p>
+<button id="evidenceBtn" class="secondary">Ver evidencia</button>
+<p id="proof" hidden>No hay captura vinculada. La discrepancia procede del registro de revisión del plano.</p>
+<div id="resolveBox" hidden><label>Motivo de la decisión<input id="decision" maxlength="300"></label>
+<button id="resume">Registrar revisión y reanudar en la aplicación</button></div>
+<p id="queued">Enviado a revisión interna. Sin notificaciones externas.</p>
+<button id="dismiss" class="secondary">Volver sin resolver</button>
+</dialog>
 <script src="/drawing.js"></script>
 <script>
 const el=id=>document.getElementById(id)
@@ -42,27 +63,77 @@ const add=(root,text,tag='p')=>{
  return item
 }
 let current=null, pending=0, generation=0, refreshing=false, alertKey=''
-function alerts(s){
- alertKey=JSON.stringify(s.alerts)
+const pause=el('pause')
+let lastFocus=null, activePause=null
+function attention(s,a){
+ if(!pause.open) lastFocus=document.activeElement
+ activePause=a.id
+ el('cause').textContent=a.reason
+ el('context').textContent='Obra '+s.site+' · Pasillo · EL-01 · '+(a.element||'Instalaciones')+
+    ' · En uso: '+a.used+' · Aprobada: '+a.approved+' · Sin fecha ni hora de evidencia · Encargado de obra: '+a.manager
+ el('proof').hidden=true
+ el('proof').textContent=s.coverage+' Sin captura vinculada a este aviso.'
+ el('context').textContent+=' · '+s.coverage
+ el('decision').value=''
+ el('resolveBox').hidden=s.role!=='manager'||!a.ack
+ el('queued').textContent=a.ack?'Acuse registrado. Falta la decisión del encargado.':'Enviado a revisión interna. Sin notificaciones externas.'
+ el('resume').onclick=()=>{
+   if(el('decision').value.trim().length<4){el('queued').textContent='Describe la decisión (mínimo 4 caracteres)';return}
+   pause.close()
+   send('resolve',{id:a.id,revision:a.approved,note:el('decision').value})
+ }
+ if(!pause.open)pause.showModal()
+ el('pauseTitle').focus()
+}
+el('evidenceBtn').onclick=()=>el('proof').hidden=!el('proof').hidden
+el('dismiss').onclick=()=>pause.close()
+pause.addEventListener('close',()=>{
+ activePause=null
+ const target=lastFocus?.isConnected && lastFocus!==document.body ? lastFocus : el('open').querySelector('button')
+ target.focus({preventScroll:true})
+})
+function alerts(s,trigger=false){
+ alertKey=JSON.stringify([s.alerts,s.pauses])
+ el('alertList').replaceChildren()
+ el('confirmPlan').hidden=s.role!=='manager'
+ el('confirmPlan').disabled=s.pauses.length>0
+ el('confirmPlan').onclick=()=>send('confirm',{revision:s.current})
+ for(const a of s.pauses){
+   add(el('alertList'),'Revisar '+a.id,'button').onclick=e=>{e.currentTarget.focus();attention(s,a)}
+ }
+ const selected=s.pauses.find(a=>a.id===s.focus)||s.pauses[0]
+ if(pause.open && !selected)pause.close()
+ if(selected && (trigger||s.focus||(pause.open&&!s.pauses.some(a=>a.id===activePause))))attention(s,selected)
  el('alerts').replaceChildren()
 
  for(const a of s.alerts){
-   const row=add(el('alerts'),'Plano obsoleto · '+a.id+' · requiere revisión antes de continuar ')
+   const row=add(el('alerts'),(a.element?'Discrepancia':'Plano obsoleto')+' · '+a.id+' · ')
+   if(a.review){add(row,'Revisión registrada · '+a.review.actor+' · '+a.review.note,'strong');continue}
+   if(a.approved!==s.current){add(row,'Aviso histórico','strong');continue}
    if(a.ack) add(row,'Acuse registrado','strong')
    else add(row,'Acusar recibo','button').onclick=()=>send('ack',{id:a.id})
  }
 }
-function show(s){
+function show(s,trigger=false){
  current=s.current
  el('live').textContent='Actualización automática · cada 2 s'
  const manager=s.role==='manager'
+ el('coverage').textContent=s.current+' · '+s.coverage
  el('site').textContent='Obra '+s.site+' · Plano vigente '+s.current+' · Encargado de obra: '+s.manager
  el('status').textContent=s.status
  for(const id of ['findings','plans']) el(id).replaceChildren()
  renderDrawing(s,manager)
- alerts(s)
+ alerts(s,trigger)
  for(const f of s.findings){
    const row=add(el('findings'),[f.phase,f.description,f.manager,f.state,f.note].filter(Boolean).join(' · ')+' ')
+   if(manager && f.revision===s.current && !s.alerts.some(a=>a.id.endsWith('/hallazgo-'+f.id))){
+     const details=add(row,'','details')
+     add(details,'Confirmar discrepancia de plano','summary')
+     const reason=add(details,'','input')
+     reason.setAttribute('aria-label','Motivo de discrepancia confirmada')
+     reason.maxLength=240
+     add(details,'Enviar a revisión','button').onclick=()=>send('discrepancy',{id:f.id,revision:f.revision,reason:reason.value})
+   }
    if(manager && ['Hallazgo','En reinspección'].includes(f.state))
      add(row,'Pedir corrección','button').onclick=()=>send('request',{id:f.id})
    if(!manager && f.state==='Corrección solicitada'){
@@ -90,19 +161,23 @@ async function refresh(){
      el('register').reset()
      el('open').elements.revision.value=r.current
      el('answer').textContent=''
-     show(r)
+     show(r,true)
      if(prior) el('status').textContent='Plano obsoleto '+prior+' · Ahora vigente '+r.current+
        ' · requiere revisión antes de continuar'
      el('live').textContent='Actualizado · Plano vigente '+r.current
-   }else if(alertKey!==JSON.stringify(r.alerts)){
-     alerts(r)
+   }else if(alertKey!==JSON.stringify([r.alerts,r.pauses])){
+     alerts(r,r.pauses.some(a=>!alertKey.includes(JSON.stringify(a.id))))
      el('live').textContent='Avisos del encargado actualizados'
    }
  }catch{
    if(ticket===generation){
      current=null
+     pause.close()
+     el('confirmPlan').disabled=true
+     el('alertList').replaceChildren()
      for(const id of ['drawing','plans','findings','alerts','answer']) el(id).replaceChildren()
      el('cad').hidden=true
+     el('coverage').textContent=''
      el('site').textContent='Vigencia sin verificar'
      el('status').textContent=''
      el('live').textContent='Sin conexión · Verifica el plano antes de continuar'
@@ -121,7 +196,7 @@ async function send(action,data={}){
    const r=await response.json()
    if(!response.ok) throw Error(r.error)
    if(action==='ask') target.innerText=r.matches.map(m=>m.reference+' — '+m.text).join('\n')||'No tengo esa información'
-   else {show(r); if(r.view || action==="open" || action==="register") el("status").scrollIntoView()}
+   else {show(r,action==="read"); if(r.view || action==="open" || action==="register") el("status").scrollIntoView()}
  }catch(e){
    if(action!=='ask') el('drawing').replaceChildren()
    target.textContent=e.message

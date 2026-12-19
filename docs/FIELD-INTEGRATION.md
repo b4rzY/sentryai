@@ -65,3 +65,44 @@ directorio Debug o Release. Repetir con Release en otro directorio.
 No hubo planos externos autorizados en este corte. Sin conexión al sitio
 público, envío de notificaciones, archivos de clientes, importación de
 calendario, publicación por red ni datos de producción.
+
+## Pausa de revisión y pruebas finales
+
+En una base nueva, abrir como ana el QR local de EL-01 R3. Descartar el
+diálogo permite registrar hallazgos y consultar planos. La pausa queda
+persistida para la confirmación de EL-01 en la revisión vigente. Luz registra
+acuse y luego abre Revisar, documenta el motivo y decide si reanuda esa
+operación. El acuse no resuelve la pausa. No existe autorización de trabajos
+físicos o de seguridad. Para un hallazgo, solo el encargado puede confirmar
+una discrepancia con motivo explícito. Una revisión desconocida o la falta
+de evidencia por sí sola no genera una discrepancia confirmada.
+No hay fotos vinculadas a las alertas. La interfaz señala esa ausencia.
+Las líneas base se consultan por plano y versión, sin inferir avance.
+
+La prueba drawing_check.py retrasa solo la sincronización de lectura de una
+sesión para presentar una decisión R4/R5 cuando R6 ya está publicada.
+El servidor rechaza la solicitud, conserva la pausa para R6 y admite
+registrar un hallazgo. El aviso identifica la ausencia de línea base R6.
+La prueba pause_check.py verifica el diálogo con teclado y movimiento
+reducido a 320 y 1280 px. La publicación solo está disponible para el
+encargado local. Las alertas son internas, sin correo ni mensajería.
+
+Ejecutar también desde field:
+
+```sh
+python budget_check.py
+python pause_check.py
+```
+
+Para el ejemplo de casa usar las instrucciones de CAMBIOS.md y la base
+separada house.sqlite3. El formulario /cambios está disponible en el puerto
+del encargado. El presupuesto anterior se conserva en la solicitud incluso
+si la propuesta se publica después. Ninguna cotización reserva inventario.
+Sin una fila de inventario del material el faltante se mantiene desconocido.
+
+Resultado en Linux, GCC 14.2, SQLite 3.46.1, Chromium 143.0.7499.0:
+4/4 CTest en Debug y Release con SENTRY_FIELD_TESTS activado, incluyendo
+20 casos Python. Pasaron browser_check.py, drawing_check.py, budget_check.py
+y pause_check.py. Las páginas de prueba usan servidores efímeros locales.
+Faltan Safari, iPhone físico, sesiones reales y autorización de documentos
+externos. Las pruebas no acreditan seguridad de obra ni de producción.

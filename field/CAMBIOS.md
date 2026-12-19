@@ -80,7 +80,7 @@ python drawing_check.py
 python budget_check.py
 ```
 
-Se verificaron 14 pruebas y los tres recorridos con Chromium 143 emulado.
+En el corte de presupuesto inicial se verificaron 14 pruebas y tres recorridos con Chromium 143 emulado.
 Los casos incluyen aislamiento, cambios de vigencia, reservas, material dañado
 o tardío, falta de precios, datos incompletos y no duplicación de costos.
 Pendientes acceso autenticado, ensayo en iPhone físico y datos autorizados.

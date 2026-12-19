@@ -69,6 +69,14 @@ def apply(db, actor, action, data):
         s=core_link.current_state(db,actor,scope)
         alerts, findings = s['alerts'], s['findings']
         status = ''
+        focus=None
+        def pause(key,used,reason,element=None):
+            nonlocal focus
+            focus=key
+            if not any(a['id']==key for a in alerts):
+                alerts.append(dict(id=key,manager=manager,ack=False,used=used,
+                    approved=s['current'],reason=reason,element=element,review=None))
+
         opened=None
         archived=s['archived']
         item = data.get('id','')
@@ -82,13 +90,40 @@ def apply(db, actor, action, data):
             elif rev in archived:
                 status='Plano obsoleto · requiere revisión antes de continuar'
                 item = f'EL-01/{rev}/{s["current"]}'
-                if not any(a['id']==item for a in alerts):
-                    alerts.append(dict(id=item,manager=manager,ack=False))
+                pause(item,rev,'Plano obsoleto: la revisión abierta ya fue sustituida.')
             elif rev in s['plans'] and role=='manager':
                 status='Propuesta sin aprobar · no usar para ejecutar'
                 opened=rev
             else:
                 status='Revisión desconocida · requiere revisión antes de continuar'
+        elif action=='discrepancy':
+            require(actor==manager)
+            found=next((f for f in findings if f['id']==item),None)
+            require(found and found['revision']==data.get('revision')==s['current'])
+            reason=data.get('reason')
+            require(isinstance(reason,str) and 4<=len(reason.strip())<=240,'Indica la discrepancia revisada')
+            key=f"EL-01/{s['current']}/hallazgo-{item}"
+            prior=next((a for a in alerts if a['id']==key),None)
+            require(not prior or prior['reason']==reason.strip(),'Discrepancia ya registrada')
+            pause(key,s['current'],reason.strip(),'Canalización · Hallazgo '+item)
+            item=key
+        elif action=='resolve':
+            require(actor==manager)
+            require(data.get('revision')==s['current'],'Revisión desactualizada. Verifica el plano vigente.')
+            alert=next((a for a in alerts if a['id']==item and a['manager']==actor),None)
+            require(alert and alert['approved']==s['current'] and not alert['review'])
+            note=data.get('note')
+            require(alert['ack'] and isinstance(note,str) and 4<=len(note.strip())<=300,
+                    'Registra acuse y motivo de la revisión')
+            alert['review']=dict(actor=actor,note=note.strip(),utc=db.execute('SELECT CURRENT_TIMESTAMP').fetchone()[0])
+            status='Revisión registrada. Solo se habilita la confirmación en la aplicación.'
+        elif action=='confirm':
+            require(actor==manager)
+            require(data.get('revision')==s['current'],'Revisión desactualizada. Verifica el plano vigente.')
+            require(not any(a['approved']==s['current'] and not a['review'] for a in alerts),
+                    'Pausa: requiere revisión')
+            item=s['current']
+            status='Plano confirmado en la aplicación. No autoriza trabajos.'
         elif action=='ack':
             require(actor==manager)
             alert=next((a for a in alerts if a['id']==item and a['manager']==actor),None)
@@ -145,11 +180,12 @@ def apply(db, actor, action, data):
             old=s['current']
             core_link.publish(db,scope,old,item)
             archived.append(old)
-            alerts.append(dict(id=f'EL-01/{old}/{item}',manager=manager,ack=False))
+            s['current']=item
+            pause(f'EL-01/{old}/{item}',old,'Plano obsoleto: se publicó una nueva revisión.')
+            focus=None
             if old in s['plans']:
                 s['plans'][old]['state']='Plano obsoleto'
             target.update(state='Plano vigente',approved_by=actor)
-            s['current']=item
             for other in s['plans'].values():
                 if other['state']=='Pendiente de aprobación' and other.get('previous')!=item:
                     other['state']='Requiere nueva comparación'
@@ -169,4 +205,9 @@ def apply(db, actor, action, data):
         view=None
         if opened and opened in public and 'segments' in s['plans'][opened]:
             view=dict(s['plans'][opened],revision=opened)
-        return dict(s,plans=public,view=view,alerts=alerts if actor==manager else [],site=site,role=role,status=status,manager=manager)
+        pauses=[a for a in alerts if a['approved']==s['current'] and not a['review']]
+        baseline=db.execute('''SELECT 1 FROM progress_baselines WHERE tenant=? AND project=?
+            AND plan=? AND revision=? LIMIT 1''',(*core_link.SCOPES[scope],s['current'])).fetchone()
+        coverage=('Línea base registrada. Sin evidencia validada vinculada a esta revisión de plano.'
+                  if baseline else 'Sin línea base ni evidencia validada. Avance no calculable.')
+        return dict(s,coverage=coverage,plans=public,view=view,focus=focus,pauses=pauses,alerts=alerts if actor==manager else [],site=site,role=role,status=status,manager=manager)
