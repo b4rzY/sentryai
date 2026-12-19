@@ -1,20 +1,24 @@
 # Control temprano de instalaciones · v1
 
+Compilar primero el PR integrado desde la raíz. Usar una base nueva o un
+fixture creado por el ejecutable actual. No hay migración desde los prototipos
+anteriores. Requisitos adicionales en [integración](../docs/FIELD-INTEGRATION.md).
+
 Pruebas locales exclusivamente con casos sintéticos. Desde field, instalar
 ezdxf==1.4.5 y playwright para Python. Ejecutar python -m unittest y
 python browser_check.py con Chromium instalado o CHROMIUM apuntando al binario.
-Pasaron siete pruebas y el recorrido móvil Chromium 143 de 390 × 844.
+Pasaron nueve pruebas en el corte DXF y el recorrido móvil Chromium 143 de 390 × 844.
 La prueba recorre alerta por URL QR, acuse, corrección, reinspección y consulta
 entre dos empresas. No cubre lector óptico, autenticación real ni iPhone físico.
 
 En terminales separadas desde la misma carpeta arrancar python server.py ana 8101
 y python server.py luz 8102. Abrir http://127.0.0.1:8101/?plan=EL-01&rev=R3
-y luego http://127.0.0.1:8102/ para el encargado. Recargar tras acciones de otro rol.
+y luego http://127.0.0.1:8102/ para el encargado. Las revisiones y los avisos se actualizan automáticamente. Para otros cambios, recargar.
 leo es encargado de otra obra y sol de otra empresa. Son identidades fijas de
 prueba. Cualquiera con acceso local puede abrir esos puertos. Ningún envío externo.
 El aviso se agrupa por empresa, obra, plano, versión vista y vigente.
 El historial registra cada operación con hora UTC del servidor y referencia al caso.
-Este almacenamiento experimental es independiente del flujo C++ anterior.
+La aplicación local y el CLI comparten revisions en la misma base SQLite.
 
 ## Guía de revisión v1
 
@@ -36,8 +40,7 @@ seleccionar pasillo.dxf y registrar R5. Verificar el SVG del espacio modelo y
 la huella. Solo el encargado puede confirmar y pulsar Publicar como plano vigente.
 La confirmación se vincula a la huella y la revisión anterior. Si otra versión
 se adelanta, volver a registrar con otro número tras revisar la nueva base.
-La versión inicial R4 es solo una referencia sin geometría. La vista se actualiza
-al abrir o recargar, sin sincronización en vivo. Probar como ana con
+La versión inicial R4 es solo una referencia sin geometría. La página visible consulta cada dos segundos y al volver a primer plano. Probar como ana con
 /?plan=EL-01&rev=R5 y luego /?plan=EL-01&rev=R4. La segunda apertura avisa
 al encargado y oculta el dibujo. El acuse no se hereda a la siguiente revisión.
 La acción publish queda en history con autor, momento UTC y versión.

@@ -10,7 +10,7 @@ dialog{border:1px solid #82f0d6;margin:auto;width:min(92vw,460px);max-height:80d
 dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ffe2a4}summary{cursor:pointer;padding:10px 0}
 </style>
 <main style="height:calc(100dvh - 125px - env(safe-area-inset-bottom));overflow:auto"><small>SENTRY · PRUEBAS LOCALES</small><h1>Control de instalaciones</h1>
-<p id="site"></p>
+<p id="live" role="status"></p><p id="site"></p>
 <section><h2>Pasillo · EL-01</h2>
 <form id="open"><label>Revisión <input name="revision" size="5" required value="R3"></label>
 <button>Abrir plano</button></form><p id="status" role="status"></p><div id="alerts"></div></section>
@@ -41,17 +41,26 @@ const add=(root,text,tag='p')=>{
  root.append(item)
  return item
 }
-function show(s){
- const manager=s.role==='manager'
- el('site').textContent='Obra '+s.site+' · Plano vigente '+s.current+' · Encargado de obra: '+s.manager
- el('status').textContent=s.status
- for(const id of ['alerts','findings','plans']) el(id).replaceChildren()
- renderDrawing(s,manager)
+let current=null, pending=0, generation=0, refreshing=false, alertKey=''
+function alerts(s){
+ alertKey=JSON.stringify(s.alerts)
+ el('alerts').replaceChildren()
+
  for(const a of s.alerts){
    const row=add(el('alerts'),'Plano obsoleto · '+a.id+' · requiere revisión antes de continuar ')
    if(a.ack) add(row,'Acuse registrado','strong')
    else add(row,'Acusar recibo','button').onclick=()=>send('ack',{id:a.id})
  }
+}
+function show(s){
+ current=s.current
+ el('live').textContent='Actualización automática · cada 2 s'
+ const manager=s.role==='manager'
+ el('site').textContent='Obra '+s.site+' · Plano vigente '+s.current+' · Encargado de obra: '+s.manager
+ el('status').textContent=s.status
+ for(const id of ['findings','plans']) el(id).replaceChildren()
+ renderDrawing(s,manager)
+ alerts(s)
  for(const f of s.findings){
    const row=add(el('findings'),[f.phase,f.description,f.manager,f.state,f.note].filter(Boolean).join(' · ')+' ')
    if(manager && ['Hallazgo','En reinspección'].includes(f.state))
@@ -66,7 +75,46 @@ function show(s){
  }
 
 }
+async function refresh(){
+ if(document.hidden || refreshing || pending) return
+ refreshing=true
+ const ticket=generation
+ try{
+   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'read',watch:true,known:current}),signal:AbortSignal.timeout(5000)})
+   const r=await response.json()
+   if(ticket!==generation)return
+   if(!response.ok)throw Error()
+   if(current!==r.current){
+     const prior=current
+     el('register').reset()
+     el('open').elements.revision.value=r.current
+     el('answer').textContent=''
+     show(r)
+     if(prior) el('status').textContent='Plano obsoleto '+prior+' · Ahora vigente '+r.current+
+       ' · requiere revisión antes de continuar'
+     el('live').textContent='Actualizado · Plano vigente '+r.current
+   }else if(alertKey!==JSON.stringify(r.alerts)){
+     alerts(r)
+     el('live').textContent='Avisos del encargado actualizados'
+   }
+ }catch{
+   if(ticket===generation){
+     current=null
+     for(const id of ['drawing','plans','findings','alerts','answer']) el(id).replaceChildren()
+     el('cad').hidden=true
+     el('site').textContent='Vigencia sin verificar'
+     el('status').textContent=''
+     el('live').textContent='Sin conexión · Verifica el plano antes de continuar'
+   }
+ }finally{refreshing=false}
+}
+setInterval(refresh,2000)
+document.addEventListener('visibilitychange',refresh)
+window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
 async function send(action,data={}){
+ generation++
+ pending++
  const target=el(action==='ask'?'answer':'status')
  try{
    const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,action})})
@@ -78,7 +126,7 @@ async function send(action,data={}){
    if(action!=='ask') el('drawing').replaceChildren()
    target.textContent=e.message
    target.scrollIntoView()
- }
+ }finally{pending--}
 }
 for(const form of document.forms) form.onsubmit=async e=>{
  e.preventDefault()

@@ -12,7 +12,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     def visit(app,query=''):
         page=browser.new_page(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)
         page.goto(app.origin+query)
-        expect(page.locator('#site')).to_contain_text('R4')
+        expect(page.locator('#site')).to_contain_text('R9' if app.actor=='sol' else 'R4')
         assert page.locator('main').bounding_box()['y']+page.locator('main').bounding_box()['height']<=page.locator('#chat').bounding_box()['y']
         return page
     a=visit(apps[0],'/?plan=EL-01&rev=R3')

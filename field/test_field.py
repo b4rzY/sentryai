@@ -55,6 +55,6 @@ class Site(unittest.TestCase):
         for actor in ['ana','sol','leo']:
             state=self.call(actor,'read')
             self.assertEqual(bool(retrieve(self.db,actor,'evidencia')),actor=='ana')
-            self.assertIn('R4',retrieve(self.db,actor,'plano vigente')[0]['reference'])
+            self.assertIn(state['current'],retrieve(self.db,actor,'plano vigente')[0]['reference'])
             self.assertFalse(retrieve(self.db,actor,'clima de mañana'))
         self.assertFalse(provider_options()['remote_enabled'])

@@ -8,6 +8,7 @@ import sqlite3
 
 
 import ezdxf
+import core_link
 
 # (tenant, site, role, responsible manager), never derived from a URL
 MEMBERS = {
@@ -42,6 +43,7 @@ def export_info(text):
                 sha256=hashlib.sha256(text.encode()).hexdigest())
 
 def init(db):
+    core_link.bootstrap(db)
     db.executescript("""
     CREATE TABLE IF NOT EXISTS sites(
       tenant TEXT, site TEXT, state TEXT NOT NULL, PRIMARY KEY(tenant,site));
@@ -54,22 +56,21 @@ def init(db):
     """)
     for tenant,site,_,_ in MEMBERS.values():
         db.execute('INSERT OR IGNORE INTO sites VALUES(?,?,?)',
-                   (tenant,site,json.dumps(dict(current='R4',alerts=[],findings=[],plans={}))))
+                   (tenant,site,json.dumps(dict(alerts=[],findings=[],plans={}))))
     db.commit()
 
 def apply(db, actor, action, data):
     require(actor in MEMBERS)
     tenant,site,role,manager = MEMBERS[actor]
     scope = (tenant,site)
+    core_link.configure(db)
     with db:
-        db.execute('BEGIN IMMEDIATE')
-        row = db.execute('SELECT state FROM sites WHERE tenant=? AND site=?',scope).fetchone()
-        require(row)
-        s = json.loads(row[0])
+        db.execute('BEGIN' if action=='read' else 'BEGIN IMMEDIATE')
+        s=core_link.current_state(db,actor,scope)
         alerts, findings = s['alerts'], s['findings']
         status = ''
         opened=None
-        archived=s.setdefault('archived',['R3'])
+        archived=s['archived']
         item = data.get('id','')
         if action=='open':
             rev = data.get('revision')
@@ -117,7 +118,7 @@ def apply(db, actor, action, data):
             require(role=='manager')
             item=data.get('revision')
             require(isinstance(item,str) and REV.fullmatch(item) and int(item[1:])>int(s['current'][1:])
-                    and item not in s['plans'],'Revisión inválida o duplicada')
+                    and item not in archived and item not in s['plans'],'Revisión inválida o duplicada')
             origin=data.get('origin')
             require(isinstance(origin,str) and 0<len(origin.strip())<=80,'Falta origen')
             info=export_info(data.get('text'))
@@ -142,7 +143,9 @@ def apply(db, actor, action, data):
             require(data.get('confirmed') is True and data.get('sha256')==target['sha256'],
                     'Se requiere confirmación del encargado para este archivo')
             old=s['current']
+            core_link.publish(db,scope,old,item)
             archived.append(old)
+            alerts.append(dict(id=f'EL-01/{old}/{item}',manager=manager,ack=False))
             if old in s['plans']:
                 s['plans'][old]['state']='Plano obsoleto'
             target.update(state='Plano vigente',approved_by=actor)
@@ -154,8 +157,11 @@ def apply(db, actor, action, data):
             opened=item
         else:
             require(action=='read')
+            if data.get('watch') is True and data.get('known')!=s['current']:
+                opened=s['current']
         if action!='read':
-            db.execute('UPDATE sites SET state=? WHERE tenant=? AND site=?',(json.dumps(s),*scope))
+            stored={key:s[key] for key in ('alerts','findings','plans')}
+            db.execute('UPDATE sites SET state=? WHERE tenant=? AND site=?',(json.dumps(stored),*scope))
             db.execute('INSERT INTO history(tenant,site,actor,action,item) VALUES(?,?,?,?,?)',
                        (*scope,actor,action,item))
         public={r:{k:v for k,v in p.items() if k!='segments'}

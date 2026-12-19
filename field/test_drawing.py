@@ -39,7 +39,7 @@ class Drawing(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply(self.db,'luz','publish',conflict)
         self.assertEqual(apply(self.db,'ana','open',{'revision':'R5'})['view']['unit'],'mm')
-        self.assertEqual(apply(self.db,'sol','read',{})['current'],'R4')
+        self.assertEqual(apply(self.db,'sol','read',{})['current'],'R9')
 
     def test_alert_after_two_publications(self):
         for old,new in [('R4','R5'),('R5','R6')]:

@@ -43,3 +43,13 @@ if(BUILD_TESTING)
       ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}/test-tmp")
   endif()
 endif()
+
+option(SENTRY_FIELD_TESTS "Run local Python/ezdxf fixture tests against this CLI" OFF)
+if(BUILD_TESTING AND SENTRY_FIELD_TESTS)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME field_integration
+    COMMAND "${CMAKE_COMMAND}" -E env "SENTRY_BIN=$<TARGET_FILE:sentry>"
+            "${Python3_EXECUTABLE}" -m unittest discover -v)
+  set_tests_properties(field_integration PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/field" TIMEOUT 90)
+endif()
