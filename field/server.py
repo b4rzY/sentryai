@@ -22,6 +22,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if urlsplit(self.path).path=='/cambios' and MEMBERS[self.server.actor][2]=='manager':
             return self.respond(Path(__file__).with_name('changes.html').read_bytes(),'text/html')
+        if urlsplit(self.path).path=='/wall.js':
+            return self.respond(Path(__file__).with_name('wall.js').read_bytes(),'text/javascript')
         if urlsplit(self.path).path=='/drawing.js':
             return self.respond(Path(__file__).with_name('drawing.js').read_bytes(),'text/javascript')
         if urlsplit(self.path).path!='/':

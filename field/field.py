@@ -9,6 +9,7 @@ import sqlite3
 
 import ezdxf
 import core_link
+import wall
 
 # (tenant, site, role, responsible manager), never derived from a URL
 MEMBERS = {
@@ -65,7 +66,7 @@ def apply(db, actor, action, data):
     scope = (tenant,site)
     core_link.configure(db)
     with db:
-        db.execute('BEGIN' if action=='read' else 'BEGIN IMMEDIATE')
+        db.execute('BEGIN' if action in ('read','wall') else 'BEGIN IMMEDIATE')
         s=core_link.current_state(db,actor,scope)
         alerts, findings = s['alerts'], s['findings']
         status = ''
@@ -80,7 +81,21 @@ def apply(db, actor, action, data):
         opened=None
         archived=s['archived']
         item = data.get('id','')
-        if action=='open':
+        wall_result=None
+        if action in ('wall','wall_review'):
+            require(set(data)<=set(('action','case','revision')),'Solo se admite el caso de prueba')
+            wall_result=wall.sample(scope,s['current'],data.get('case'))
+            if action=='wall_review':
+                require(data.get('revision')==s['current'] and wall_result['review'],
+                        'No hay medición vigente que respalde el aviso')
+                item=f"EL-01/{s['current']}/M-01/{wall_result['source']}"
+                pause(item,s['current'],wall_result['reason'],'Muro M-01 · Prueba sintética')
+                alert=next(a for a in alerts if a['id']==item)
+                alert.setdefault('wall',wall_result)
+                if alert['review']:
+                    focus=None
+                    status='Esta muestra ya fue revisada.'
+        elif action=='open':
             rev = data.get('revision')
             require(isinstance(rev,str) and REV.fullmatch(rev),'Revisión desconocida')
             item = rev
@@ -195,7 +210,7 @@ def apply(db, actor, action, data):
             require(action=='read')
             if data.get('watch') is True and data.get('known')!=s['current']:
                 opened=s['current']
-        if action!='read':
+        if action not in ('read','wall'):
             stored={key:s[key] for key in ('alerts','findings','plans')}
             db.execute('UPDATE sites SET state=? WHERE tenant=? AND site=?',(json.dumps(stored),*scope))
             db.execute('INSERT INTO history(tenant,site,actor,action,item) VALUES(?,?,?,?,?)',
@@ -210,4 +225,4 @@ def apply(db, actor, action, data):
             AND plan=? AND revision=? LIMIT 1''',(*core_link.SCOPES[scope],s['current'])).fetchone()
         coverage=('Línea base registrada. Sin evidencia validada vinculada a esta revisión de plano.'
                   if baseline else 'Sin línea base ni evidencia validada. Avance no calculable.')
-        return dict(s,coverage=coverage,plans=public,view=view,focus=focus,pauses=pauses,alerts=alerts if actor==manager else [],site=site,role=role,status=status,manager=manager)
+        return dict(s,wall=wall_result,coverage=coverage,plans=public,view=view,focus=focus,pauses=pauses,alerts=alerts if actor==manager else [],site=site,role=role,status=status,manager=manager)

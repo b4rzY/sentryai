@@ -16,7 +16,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p=browser.new_page(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)
     p.set_default_timeout(4500)
     p.goto(app.origin)
-    p.locator('summary').tap()
+    p.locator('#cad summary').tap()
     p.get_by_text('Cambios de plano y presupuesto').tap()
     expect(p.locator('#rev')).to_have_value('R5')
     for key,value in dict(cut='2026-05-01',due='2026-05-10',initial='20000',
@@ -40,7 +40,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     expect(p.locator('#saved')).to_contain_text('casa-1')
     other=browser.new_page()
     other.goto(app.origin)
-    other.locator('summary').click()
+    other.locator('#cad summary').click()
     other.get_by_text('Ver R5',exact=True).click()
     other.locator('#drawing input').check()
     other.get_by_text('Publicar como plano vigente').click()

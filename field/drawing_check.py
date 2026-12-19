@@ -20,10 +20,10 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     watcher=browser.new_page(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)
     watcher.goto(owner.origin)
     expect(watcher.locator('#site')).to_contain_text('R4')
-    m.locator('summary').tap()
+    m.locator('#cad summary').tap()
     m.locator('[name=origin]').fill('Prueba de pasillo')
     m.locator('#register [name=revision]').fill('R5')
-    m.locator('[type=file]').set_input_files(dict(name='pasillo.dxf',mimeType='application/dxf',
+    m.locator('#register [type=file]').set_input_files(dict(name='pasillo.dxf',mimeType='application/dxf',
                                                  buffer=drawing().encode()))
     m.get_by_text('Registrar versión').tap()
     expect(m.locator('#drawing line')).to_have_count(2)

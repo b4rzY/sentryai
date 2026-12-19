@@ -16,6 +16,14 @@ dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ff
 #alertList button{display:block}
 @supports(backdrop-filter:blur(20px)){#pause{background:linear-gradient(145deg,#2b4c5df5,#102638f5);backdrop-filter:blur(20px)}}
 @media(prefers-reduced-motion:no-preference){#pause[open]{animation:appear .17s ease-out}@keyframes appear{from{opacity:.3;transform:translateY(10px)}}}
+#wallPanel canvas,#wallPanel video,#wallPanel img{width:100%;background:#0f2533;border-radius:16px}
+#wallPanel label,#wallPanel button,#wallPanel select,#wallPanel input:not([type=checkbox]){width:100%}
+#wallPanel label{display:block}
+#wallPanel summary{min-height:48px;font-weight:bold}
+#wallPanel input[type=checkbox]{width:24px;vertical-align:middle}
+#wallPanel details{padding:0}
+#wallValues{font-weight:bold;font-variant-numeric:tabular-nums}
+#wallResult{color:#ffe3bb}
 </style>
 <main style="height:calc(100dvh - 125px - env(safe-area-inset-bottom));overflow:auto"><small>SENTRY · PRUEBAS LOCALES</small><h1>Control de instalaciones</h1>
 <p id="live" role="status"></p><p id="site"></p><p id="coverage"></p>
@@ -25,6 +33,38 @@ dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ff
 <div id="alertList" aria-live="polite"></div>
 <button id="confirmPlan" hidden disabled>Confirmar plano vigente en la aplicación</button></section>
 <div id="drawing" aria-live="polite"></div>
+<section id="wallPanel" hidden>
+<small>MODELO DE PRUEBA · PASILLO</small>
+<h2>Posición del muro M-01</h2>
+<p>Geometría sintética R4. Sin vínculo con la cámara ni validación de obra.</p>
+<label>Muestra de prueba<select id="sample">
+<option value="right">Desplazado a la derecha (+X)</option><option value="left">Desplazado a la izquierda (−X)</option>
+<option value="aligned">Coincidente</option><option value="rotated">Girado</option>
+<option value="small">Desplazamiento menor</option><option value="border">Cerca del límite</option>
+<option value="scale">Sin escala</option><option value="coverage">Esquina ausente</option>
+<option value="alignment">Alineación deficiente</option><option value="old">Revisión anterior</option>
+<option value="image">Foto sin calibrar</option><option value="policy">Sin tolerancia aprobada</option>
+</select></label>
+<button id="measure">Comparar muro de prueba</button>
+<p id="wallResult" role="status"></p>
+<div id="wallView" hidden>
+<p><span style="color:#63ffdc">┄ Plano aprobado</span> · <span style="color:#ffbd70">━ Observado</span></p>
+<canvas id="wallCanvas" width="680" height="644" aria-label="Vista tridimensional y corte ampliado del muro" aria-describedby="wallValues"></canvas>
+<p id="wallValues"></p>
+<label>Girar vista<input id="orbit" type="range" min="-180" max="180" value="48"></label>
+<label><input type="checkbox" id="planView"> Vista en planta</label>
+<p>+X es la derecha al mirar de A hacia B. La flecha del detalle ampliado va del plano al muro observado.</p>
+<p id="wallQuality"></p></div>
+<button id="wallSubmit" hidden>Enviar posible desviación a revisión</button>
+<details id="cameraPanel"><summary>Cámara o imagen local</summary>
+<p>Usa solo imágenes autorizadas. No se guardan ni se envían. Esta vista no mide distancias.</p>
+<button id="startCamera">Solicitar cámara trasera</button>
+<label>Elegir imagen local<input id="localFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<video playsinline muted id="cameraPreview" hidden></video>
+<img id="localPhoto" hidden alt="Imagen local sin medición">
+<button hidden id="snap">Tomar imagen local</button><button hidden id="stopCamera">Cerrar y descartar</button>
+<p id="cameraState" role="status"></p></details>
+</section>
 <section><h2>Hallazgo</h2><p>Canalización · Evidencia insuficiente</p>
 <form id="finding"><label>Ejecución <select name="phase"><option>Antes</option><option>Durante</option></select></label>
 <button>Registrar hallazgo</button></form><div id="findings"></div></section>
@@ -53,6 +93,7 @@ dialog::backdrop{background:#091927cd}p{overflow-wrap:anywhere}#status{color:#ff
 <p id="queued">Enviado a revisión interna. Sin notificaciones externas.</p>
 <button id="dismiss" class="secondary">Volver sin resolver</button>
 </dialog>
+<script src="/wall.js"></script>
 <script src="/drawing.js"></script>
 <script>
 const el=id=>document.getElementById(id)
@@ -73,7 +114,12 @@ function attention(s,a){
     ' · En uso: '+a.used+' · Aprobada: '+a.approved+' · Sin fecha ni hora de evidencia · Encargado de obra: '+a.manager
  el('proof').hidden=true
  el('proof').textContent=s.coverage+' Sin captura vinculada a este aviso.'
- el('context').textContent+=' · '+s.coverage
+ if(a.wall){
+   const m=a.wall.measurement
+   el('proof').textContent='Muestra sintética '+a.wall.source+' · A '+signed(m.corner_mm[0])+
+      ' mm · B '+signed(m.corner_mm[1])+' mm · Incertidumbre ±'+m.uncertainty_mm+
+      ' mm · Margen de prueba ±'+m.tolerance_mm+' mm. Sin fotografía de obra.'
+ }else el('context').textContent+=' · '+s.coverage
  el('decision').value=''
  el('resolveBox').hidden=s.role!=='manager'||!a.ack
  el('queued').textContent=a.ack?'Acuse registrado. Falta la decisión del encargado.':'Enviado a revisión interna. Sin notificaciones externas.'
@@ -116,6 +162,7 @@ function alerts(s,trigger=false){
 }
 function show(s,trigger=false){
  current=s.current
+ syncWall(s)
  el('live').textContent='Actualización automática · cada 2 s'
  const manager=s.role==='manager'
  el('coverage').textContent=s.current+' · '+s.coverage
@@ -172,6 +219,8 @@ async function refresh(){
  }catch{
    if(ticket===generation){
      current=null
+     clearWall('Sin conexión. Verifica la revisión.')
+     stopCamera()
      pause.close()
      el('confirmPlan').disabled=true
      el('alertList').replaceChildren()
