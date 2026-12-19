@@ -8,8 +8,32 @@ obra.
 - [Demo pública Torre A](https://sentry-ai-obra.vercel.app/?plan=torre-a):
   ejemplo sin inicio de sesión, desplegado por separado desde
   `hack-cchc-2026/sentry-ai`. No usa este servidor de pruebas.
+- [Vista previa Maestranza 3](https://maestranza-3.vercel.app/): referencia de una obra real, con avance fechado y mapa; no es una medición en vivo.
 - [Traspaso a Astra 6.3](memory.md): decisiones provisionales y próximas pruebas.
 - [Arquitectura](docs/ARCHITECTURE.md) y [contrato HTTP](docs/HTTP-CONTRACT.md).
+- [Dirección visual de SENTRY](docs/PRODUCT-DESIGN-HANDOFF.md).
+
+## Flujo del producto
+
+![Flujo de SENTRY-AI: abrir QR, comparar con la revisión vigente, pausar si está obsoleto y enviar a revisión interna.](docs/assets/workflow.svg)
+
+1. **Abre el QR del plano.** SENTRY identifica el plano y la revisión.
+2. **Compara con la versión vigente.** Si el plano está obsoleto, el flujo digital se pausa y muestra el contexto de la alerta.
+3. **Revisa la evidencia.** El encargado registra su decisión. Acusar recibo no reanuda el flujo.
+
+### Vistas del prototipo
+
+Capturas de la interfaz en un entorno de pruebas con datos sintéticos. El flujo no autoriza trabajos en obra.
+
+| Vista general | Alerta de plano obsoleto |
+|:---:|:---:|
+| ![Vista general del control de obra y revisión vigente.](docs/assets/overview.png) | ![Pausa de revisión que compara el plano obsoleto R3 con el vigente R4.](docs/assets/revision-alert.png) |
+
+| Desplazamiento de muro | Cambio de plano y presupuesto |
+|:---:|:---:|
+| ![Comparación de muro con muestra sintética de un desplazamiento central de 60 mm.](docs/assets/wall-offset.png) | ![Estimación de un cambio de plano con materiales, mano de obra y diferencia de presupuesto.](docs/assets/budget.png) |
+
+La comparación de muros usa una muestra sintética; no valida mediciones con una cámara en terreno.
 
 ## Web y pruebas en Debian
 
