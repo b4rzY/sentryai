@@ -1,6 +1,8 @@
 # SENTRY · Design direction for review
 19 December 2026 · Applies throughout the app, not only the homepage.
 
+**Dark Dream** is SENTRY’s direction: dark surfaces, bright readable type and restrained dark glass on controls. **Light Dream** belongs to the separate email AI, not SENTRY. Keep real product captures visually true.
+
 - Desktop: compact project/chat rail on the left, conversation or active tool in the main pane, project context visible wherever it affects a result. Tool navigation and chat history are distinct. Mobile: collapse the rail and keep touch targets clear of safe areas.
 - Home: one clickable weekly headline and a short, real feature walkthrough. The selector uses Santiago Mondays without repeating across the approved 60 entries. Keep the user’s final copy review before publishing.
 - Translucent glass on navigation, selected controls and the centered internal-review alert; regular high-contrast surfaces for drawings, evidence, long replies and dense data. No app branding copied from ChatGPT, Claude or Get Nexus.
